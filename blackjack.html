@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack Casino — Mesa Oficial</title>
+  <style>
+    :root {
+      --felt-center: #146c43;
+      --felt-edge: #0a3622;
+      --gold: #d4af37;
+      --gold-light: #f3d46e;
+      --dark-wood: #1c110a;
+      --card-bg: #ffffff;
+      --red-suit: #c92a2a;
+      --black-suit: #1a1b1e;
+      --text-light: #f8f9fa;
+      --panel-bg: rgba(10, 25, 18, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at center, var(--felt-center) 0%, var(--felt-edge) 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 10px solid var(--dark-wood);
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.75);
+      overflow-x: hidden;
+    }
+
+    /* Barra superior */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: var(--panel-bg);
+      border-bottom: 2px solid var(--gold);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--gold-light);
+      font-size: 1.2rem;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      padding: 6px 14px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #adb5bd;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    .header-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-small {
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .btn-small:hover {
+      background: var(--gold);
+      color: #111;
+    }
+
+    /* Mesa central */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      padding: 16px;
+      position: relative;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .table-rules-banner {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.32);
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      border-top: 1px solid rgba(212, 175, 55, 0.25);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding: 6px 20px;
+      margin: 6px 0;
+    }
+
+    .zone {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #e9ecef;
+    }
+
+    .score-badge {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-width: 36px;
+      text-align: center;
+    }
+
+    /* Contenedor de manos (soporta Split) */
+    .hands-container {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hand-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: rgba(0, 0, 0, 0.15);
+      transition: all 0.25s ease;
+      min-width: 160px;
+    }
+
+    .hand-box.active-hand {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.12);
+      box-shadow: 0 0 20px rgba(243, 212, 110, 0.25);
+    }
+
+    .hand-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+
+    .hand-bet-tag {
+      background: #111;
+      color: var(--gold-light);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+    }
+
+    .hand-result-tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .res-win { background: #2b8a3e; color: #fff; }
+    .res-lose { background: #c92a2a; color: #fff; }
+    .res-push { background: #495057; color: #fff; }
+    .res-bj { background: var(--gold); color: #111; }
+
+    /* Cartas */
+    .cards-row {
+      display: flex;
+      justify-content: center;
+      min-height: 126px;
+      padding-left: 28px;
+    }
+
+    .card {
+      width: 86px;
+      height: 124px;
+      background: var(--card-bg);
+      border-radius: 8px;
+      box-shadow: -3px 4px 10px rgba(0, 0, 0, 0.45);
+      margin-left: -28px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 8px;
+      font-weight: 700;
+      animation: dealAnim 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      border: 1px solid #dee2e6;
+    }
+
+    @keyframes dealAnim {
+      from {
+        opacity: 0;
+        transform: translateY(-30px) scale(0.9) rotate(-4deg);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0);
+      }
+    }
+
+    .card.red { color: var(--red-suit); }
+    .card.black { color: var(--black-suit); }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-size: 1rem;
+      width: 18px;
+    }
+
+    .card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.1rem;
+      opacity: 0.9;
+    }
+
+    .card.back {
+      background: repeating-linear-gradient(
+        45deg,
+        #8b1e1e,
+        #8b1e1e 8px,
+        #661212 8px,
+        #661212 16px
+      );
+      border: 3px solid #fff;
+    }
+
+    /* Mensaje de estado central */
+    .status-banner {
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      max-width: 90%;
+    }
+
+    /* Controles inferiores (Fichas y Botones de acción) */
+    footer {
+      background: var(--panel-bg);
+      border-top: 2px solid var(--gold);
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .chips-rack {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .chip {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 4px dashed #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .chip:hover:not(:disabled) {
+      transform: translateY(-5px) scale(1.06);
+    }
+
+    .chip:active:not(:disabled) {
+      transform: translateY(0) scale(0.96);
+    }
+
+    .chip:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .chip-5 { background: #c92a2a; }
+    .chip-25 { background: #2b8a3e; }
+    .chip-100 { background: #212529; border-color: var(--gold-light); }
+    .chip-500 { background: #5f3dc4; border-color: var(--gold-light); }
+
+    .actions-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-action {
+      padding: 11px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.15s;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .btn-deal { background: var(--gold); color: #111; }
+    .btn-hit { background: #2b8a3e; color: #fff; }
+    .btn-stand { background: #c92a2a; color: #fff; }
+    .btn-double { background: #d9480f; color: #fff; }
+    .btn-split { background: #1971c2; color: #fff; }
+    .btn-surrender { background: #495057; color: #fff; }
+    .btn-secondary { background: #343a40; color: #f8f9fa; border: 1px solid #6c757d; }
+
+    /* Modal de reglas */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #132a1e;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      max-width: 540px;
+      width: 100%;
+      padding: 24px;
+      color: #f8f9fa;
+      line-height: 1.55;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-content h2 {
+      color: var(--gold-light);
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+      padding-bottom: 8px;
+    }
+
+    .modal-content ul {
+      margin-left: 20px;
+      margin-bottom: 16px;
+    }
+
+    .modal-content li {
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        width: 68px;
+        height: 98px;
+        margin-left: -22px;
+      }
+      .cards-row {
+        min-height: 100px;
+        padding-left: 22px;
+      }
+      .card-center {
+        font-size: 1.6rem;
+      }
+      .chip {
+        width: 50px;
+        height: 50px;
+        font-size: 0.85rem;
+      }
+      .btn-action {
+        padding: 9px 14px;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">♠️ BLACKJACK ROYALE</div>
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-label">Saldo</div>
+        <div class="stat-value" id="balanceDisplay">$1,000</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Apuesta Total</div>
+        <div class="stat-value" id="betDisplay">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Zapato</div>
+        <div class="stat-value" id="shoeDisplay">312</div>
+      </div>
+    </div>
+    <div class="header-btns">
+      <button class="btn-small" id="soundToggleBtn" title="Activar/Desactivar sonido">🔊 Sonido</button>
+      <button class="btn-small" id="rulesBtn">📜 Reglas</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Zona del Crupier -->
+    <section class="zone">
+      <div class="zone-header">
+        <span>Crupier</span>
+        <span class="score-badge" id="dealerScore">0</span>
+      </div>
+      <div class="cards-row" id="dealerCards"></div>
+    </section>
+
+    <div class="table-rules-banner">
+      Blackjack paga 3 a 2 • El crupier se planta en todos los 17 • Seguro paga 2 a 1
+    </div>
+
+    <!-- Mensaje central de estado -->
+    <div class="status-banner" id="statusMessage">
+      Selecciona tus fichas para realizar una apuesta y pulsa REPARTIR.
+    </div>
+
+    <!-- Zona del Jugador -->
+    <section class="zone">
+      <div class="hands-container" id="playerHandsContainer"></div>
+      <div class="zone-header">
+        <span>Tus Manos</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <!-- Controles de Apuesta (Ciclo de inicio) -->
+    <div id="bettingControls" class="chips-rack">
+      <button class="chip chip-5" data-val="5">$5</button>
+      <button class="chip chip-25" data-val="25">$25</button>
+      <button class="chip chip-100" data-val="100">$100</button>
+      <button class="chip chip-500" data-val="500">$500</button>
+    </div>
+
+    <div id="bettingActions" class="actions-bar">
+      <button class="btn-action btn-secondary" id="clearBetBtn">Limpiar</button>
+      <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir Apuesta</button>
+      <button class="btn-action btn-deal" id="dealBtn" disabled>Repartir</button>
+      <button class="btn-action btn-hit hidden" id="reloadBtn">Recargar $1,000</button>
+    </div>
+
+    <!-- Controles de Seguro -->
+    <div id="insuranceActions" class="actions-bar hidden">
+      <button class="btn-action btn-deal" id="takeInsuranceBtn">Tomar Seguro ($0)</button>
+      <button class="btn-action btn-secondary" id="declineInsuranceBtn">No, Gracias</button>
+    </div>
+
+    <!-- Controles de Juego Activo -->
+    <div id="playActions" class="actions-bar hidden">
+      <button class="btn-action btn-hit" id="hitBtn">Pedir</button>
+      <button class="btn-action btn-stand" id="standBtn">Plantarse</button>
+      <button class="btn-action btn-double" id="doubleBtn">Doblar</button>
+      <button class="btn-action btn-split" id="splitBtn">Dividir</button>
+      <button class="btn-action btn-surrender" id="surrenderBtn">Rendirse</button>
+    </div>
+
+    <!-- Controles Fin de Ronda -->
+    <div id="roundOverActions" class="actions-bar hidden">
+      <button class="btn-action btn-deal" id="newRoundBtn">Nueva Ronda</button>
+      <button class="btn-action btn-hit" id="quickRebetBtn">Repetir Apuesta y Repartir</button>
+    </div>
+  </footer>
+
+  <!-- Modal de Reglas -->
+  <div class="modal-overlay" id="rulesModal">
+    <div class="modal-content">
+      <h2>Reglas Oficiales de la Mesa</h2>
+      <ul>
+        <li><strong>Objetivo:</strong> Superar la puntuación del crupier sin pasarse de 21.</li>
+        <li><strong>Valor de las cartas:</strong> Del 2 al 10 valen su número; J, Q y K valen 10; el As vale 11 o 1 automáticamente para evitar pasarse.</li>
+        <li><strong>Blackjack Natural:</strong> Un As + una figura/10 en las dos primeras cartas paga <strong>3:2</strong> (1.5 veces tu apuesta).</li>
+        <li><strong>Crupier:</strong> Pide carta con 16 o menos y se planta en todos los 17 (incluyendo 17 blando).</li>
+        <li><strong>Doblar (Double Down):</strong> Duplica tu apuesta inicial a cambio de recibir exactamente 1 carta más.</li>
+        <li><strong>Dividir (Split):</strong> Si tus dos primeras cartas tienen el mismo valor, puedes dividirlas en manos separadas (hasta 4 manos). Al dividir Ases, cada mano recibe 1 sola carta.</li>
+        <li><strong>Seguro (Insurance):</strong> Si el crupier muestra un As, puedes apostar hasta la mitad de tu apuesta inicial a que tiene Blackjack (paga 2:1).</li>
+        <li><strong>Rendirse (Surrender):</strong> En tu mano inicial puedes rendirte para recuperar el 50% de tu apuesta.</li>
+      </ul>
+      <button class="btn-action btn-deal" id="closeRulesBtn" style="width: 100%;">Entendido</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // SINTETIZADOR DE SONIDO (Web Audio API)
+    // ==========================================
+    const AudioFX = (() => {
+      let enabled = true;
+      let ctx = null;
+
+      function init() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      function playTone(freq, type, duration, vol = 0.12) {
+        if (!enabled) return;
+        try {
+          init();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(vol, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          return enabled;
+        },
+        chip() { playTone(1200, 'sine', 0.08, 0.1); },
+        card() { playTone(320, 'triangle', 0.09, 0.12); },
+        win() {
+          playTone(523.25, 'sine', 0.15, 0.12);
+          setTimeout(() => playTone(659.25, 'sine', 0.25, 0.14), 110);
+        },
+        lose() { playTone(160, 'sawtooth', 0.25, 0.08); }
+      };
+    })();
+
+    // ==========================================
+    // ESTADO DEL JUEGO Y ZAPATO (6 BARAJAS)
+    // ==========================================
+    const NUM_DECKS = 6;
+    const RESHUFFLE_THRESHOLD = 75;
+    const SUITS = [
+      { symbol: '♠', color: 'black' },
+      { symbol: '♥', color: 'red' },
+      { symbol: '♦', color: 'red' },
+      { symbol: '♣', color: 'black' }
+    ];
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+    let shoe = [];
+    let balance = parseInt(localStorage.getItem('bj_balance'), 10);
+    if (isNaN(balance) || balance < 0) balance = 1000;
+
+    let currentBet = 0;
+    let lastBet = 0;
+    let insuranceBet = 0;
+    let phase = 'BETTING'; // BETTING | INSURANCE | PLAYER_TURN | DEALER_TURN | ROUND_OVER
+
+    let dealerHand = [];
+    let playerHands = [];
+    let activeHandIndex = 0;
+
+    // Referencias DOM
+    const elBalance = document.getElementById('balanceDisplay');
+    const elBet = document.getElementById('betDisplay');
+    const elShoe = document.getElementById('shoeDisplay');
+    const elDealerCards = document.getElementById('dealerCards');
+    const elDealerScore = document.getElementById('dealerScore');
+    const elPlayerHands = document.getElementById('playerHandsContainer');
+    const elStatus = document.getElementById('statusMessage');
+
+    const elBettingControls = document.getElementById('bettingControls');
+    const elBettingActions = document.getElementById('bettingActions');
+    const elInsuranceActions = document.getElementById('insuranceActions');
+    const elPlayActions = document.getElementById('playActions');
+    const elRoundOverActions = document.getElementById('roundOverActions');
+
+    // ==========================================
+    // LÓGICA DE CARTAS Y CÁLCULO DE MANOS
+    // ==========================================
+    function buildAndShuffleShoe() {
+      shoe = [];
+      for (let d = 0; d < NUM_DECKS; d++) {
+        for (const suit of SUITS) {
+          for (const rank of RANKS) {
+            shoe.push({
+              rank,
+              suit: suit.symbol,
+              color: suit.color,
+              hidden: false
+            });
+          }
+        }
+      }
+      // Fisher-Yates Shuffle
+      for (let i = shoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+      }
+      updateTopStats();
+    }
+
+    function drawCard(hidden = false) {
+      if (shoe.length === 0) buildAndShuffleShoe();
+      const card = shoe.pop();
+      card.hidden = hidden;
+      AudioFX.card();
+      updateTopStats();
+      return card;
+    }
+
+    function getCardNumericValue(rank) {
+      if (rank === 'A') return 11;
+      if (['K', 'Q', 'J'].includes(rank)) return 10;
+      return parseInt(rank, 10);
+    }
+
+    function evaluateHand(cards) {
+      let total = 0;
+      let aces = 0;
+      for (const c of cards) {
+        if (c.hidden) continue;
+        if (c.rank === 'A') {
+          aces++;
+          total += 11;
+        } else {
+          total += getCardNumericValue(c.rank);
+        }
+      }
+      let softAces = aces;
+      while (total > 21 && softAces > 0) {
+        total -= 10;
+        softAces--;
+      }
+      return { total, isSoft: softAces > 0 };
+    }
+
+    function isNaturalBlackjack(handObj) {
+      if (handObj.isSplit) return false;
+      if (handObj.cards.length !== 2) return false;
+      return evaluateHand(handObj.cards).total === 21;
+    }
+
+    function saveBalance() {
+      localStorage.setItem('bj_balance', balance.toString());
+    }
+
+    // ==========================================
+    // RENDERIZADO DE INTERFAZ
+    // ==========================================
+    function updateTopStats() {
+      elBalance.textContent = `$${balance.toLocaleString()}`;
+      const activeTotalBet = phase === 'BETTING'
+        ? currentBet
+        : playerHands.reduce((sum, h) => sum + h.bet, 0) + insuranceBet;
+      elBet.textContent = `$${activeTotalBet.toLocaleString()}`;
+      elShoe.textContent = shoe.length;
+    }
+
+    function createCardElement(card) {
+      const div = document.createElement('div');
+      if (card.hidden) {
+        div.className = 'card back';
+        return div;
+      }
+      div.className = `card ${card.color}`;
+      div.innerHTML = `
+        <div class="card-corner">
+          <span>${card.rank}</span>
+          <span>${card.suit}</span>
+        </div>
+        <div class="card-center">${card.suit}</div>
+        <div class="card-corner bottom">
+          <span>${card.rank}</span>
+          <span>${card.suit}</span>
+        </div>
+      `;
+      return div;
+    }
+
+    function renderTable() {
+      updateTopStats();
+
+      // Renderizar Crupier
+      elDealerCards.innerHTML = '';
+      dealerHand.forEach(c => elDealerCards.appendChild(createCardElement(c)));
+      const dealerEval = evaluateHand(dealerHand);
+      elDealerScore.textContent = dealerHand.length === 0
+        ? '0'
+        : (dealerEval.isSoft && dealerEval.total < 21 ? `${dealerEval.total - 10}/${dealerEval.total}` : dealerEval.total);
+
+      // Renderizar Manos del Jugador
+      elPlayerHands.innerHTML = '';
+      playerHands.forEach((hand, idx) => {
+        const handBox = document.createElement('div');
+        handBox.className = 'hand-box';
+        if (phase === 'PLAYER_TURN' && idx === activeHandIndex) {
+          handBox.classList.add('active-hand');
+        }
+
+        const evalRes = evaluateHand(hand.cards);
+        const scoreLabel = (evalRes.isSoft && evalRes.total < 21 && hand.status === 'playing')
+          ? `${evalRes.total - 10}/${evalRes.total}`
+          : evalRes.total;
+
+        const meta = document.createElement('div');
+        meta.className = 'hand-meta';
+        meta.innerHTML = `
+          <span class="score-badge">${scoreLabel}</span>
+          <span class="hand-bet-tag">$${hand.bet}</span>
+        `;
+
+        if (hand.resultLabel) {
+          const resBadge = document.createElement('span');
+          resBadge.className = `hand-result-tag ${hand.resultClass}`;
+          resBadge.textContent = hand.resultLabel;
+          meta.appendChild(resBadge);
+        }
+
+        const cardsRow = document.createElement('div');
+        cardsRow.className = 'cards-row';
+        hand.cards.forEach(c => cardsRow.appendChild(createCardElement(c)));
+
+        handBox.appendChild(meta);
+        handBox.appendChild(cardsRow);
+        elPlayerHands.appendChild(handBox);
+      });
+
+      updateControlsVisibility();
+    }
+
+    function updateControlsVisibility() {
+      elBettingControls.classList.toggle('hidden', phase !== 'BETTING');
+      elBettingActions.classList.toggle('hidden', phase !== 'BETTING');
+      elInsuranceActions.classList.toggle('hidden', phase !== 'INSURANCE');
+      elPlayActions.classList.toggle('hidden', phase !== 'PLAYER_TURN');
+      elRoundOverActions.classList.toggle('hidden', phase !== 'ROUND_OVER');
+
+      if (phase === 'BETTING') {
+        document.querySelectorAll('.chip').forEach(btn => {
+          const val = parseInt(btn.dataset.val, 10);
+          btn.disabled = val > balance;
+        });
+        document.getElementById('clearBetBtn').disabled = currentBet === 0;
+        document.getElementById('dealBtn').disabled = currentBet === 0;
+        document.getElementById('rebetBtn').disabled = !(lastBet > 0 && lastBet <= balance && currentBet === 0);
+
+        const reloadBtn = document.getElementById('reloadBtn');
+        reloadBtn.classList.toggle('hidden', !(balance === 0 && currentBet === 0));
+      }
+
+      if (phase === 'PLAYER_TURN') {
+        const hand = playerHands[activeHandIndex];
+        const canDouble = hand.cards.length === 2 && balance >= hand.bet && !hand.isSplitAce;
+        const canSplit = hand.cards.length === 2 &&
+                         playerHands.length < 4 &&
+                         balance >= hand.bet &&
+                         getCardNumericValue(hand.cards[0].rank) === getCardNumericValue(hand.cards[1].rank);
+        const canSurrender = playerHands.length === 1 && hand.cards.length === 2 && !hand.isSplit;
+
+        document.getElementById('doubleBtn').disabled = !canDouble;
+        document.getElementById('splitBtn').disabled = !canSplit;
+        document.getElementById('surrenderBtn').disabled = !canSurrender;
+      }
+
+      if (phase === 'ROUND_OVER') {
+        const quickRebet = document.getElementById('quickRebetBtn');
+        quickRebet.disabled = !(lastBet > 0 && balance >= lastBet);
+      }
+    }
+
+    // ==========================================
+    // CICLO DE APUESTAS
+    // ==========================================
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (phase !== 'BETTING') return;
+        const val = parseInt(chip.dataset.val, 10);
+        if (balance >= val) {
+          balance -= val;
+          currentBet += val;
+          AudioFX.chip();
+          saveBalance();
+          elStatus.textContent = `Apuesta actual: $${currentBet}. Pulsa REPARTIR para comenzar.`;
+          renderTable();
+        }
+      });
+    });
+
+    document.getElementById('clearBetBtn').addEventListener('click', () => {
+      if (phase !== 'BETTING' || currentBet === 0) return;
+      balance += currentBet;
+      currentBet = 0;
+      AudioFX.chip();
+      saveBalance();
+      elStatus.textContent = 'Apuesta borrada. Coloca tus fichas en la mesa.';
+      renderTable();
+    });
+
+    document.getElementById('rebetBtn').addEventListener('click', () => {
+      if (phase !== 'BETTING' || lastBet <= 0 || balance < lastBet) return;
+      balance -= lastBet;
+      currentBet = lastBet;
+      AudioFX.chip();
+      saveBalance();
+      elStatus.textContent = `Apuesta repetida: $${currentBet}. Pulsa REPARTIR.`;
+      renderTable();
+    });
+
+    document.getElementById('reloadBtn').addEventListener('click', () => {
+      balance = 1000;
+      saveBalance();
+      AudioFX.win();
+      elStatus.textContent = 'Saldo recargado con $1,000. ¡Buena suerte!';
+      renderTable();
+    });
+
+    // ==========================================
+    // INICIO DE RONDA Y VERIFICACIÓN DE BLACKJACK
+    // ==========================================
+    document.getElementById('dealBtn').addEventListener('click', startRound);
+
+    function startRound() {
+      if (currentBet <= 0) return;
+      if (shoe.length < RESHUFFLE_THRESHOLD) {
+        buildAndShuffleShoe();
+      }
+
+      lastBet = currentBet;
+      insuranceBet = 0;
+      dealerHand = [];
+      playerHands = [{
+        cards: [],
+        bet: currentBet,
+        isSplit: false,
+        isSplitAce: false,
+        status: 'playing',
+        resultLabel: '',
+        resultClass: ''
+      }];
+      activeHandIndex = 0;
+
+      // Reparto inicial alternado oficial
+      playerHands[0].cards.push(drawCard(false));
+      dealerHand.push(drawCard(false));
+      playerHands[0].cards.push(drawCard(false));
+      dealerHand.push(drawCard(true)); // Carta tapada (Hole card)
+
+      const dealerUpRank = dealerHand[0].rank;
+      const halfBet = Math.floor(currentBet / 2);
+
+      // Si el crupier muestra un As, ofrecer Seguro (si el jugador tiene saldo suficiente)
+      if (dealerUpRank === 'A' && balance >= halfBet && halfBet > 0) {
+        phase = 'INSURANCE';
+        document.getElementById('takeInsuranceBtn').textContent = `Tomar Seguro ($${halfBet})`;
+        elStatus.textContent = 'El crupier muestra un As. ¿Deseas asegurar tu mano?';
+        renderTable();
+        return;
+      }
+
+      checkInitialBlackjacks();
+    }
+
+    // ==========================================
+    // LÓGICA DE SEGURO (INSURANCE)
+    // ==========================================
+    document.getElementById('takeInsuranceBtn').addEventListener('click', () => {
+      const halfBet = Math.floor(currentBet / 2);
+      if (balance < halfBet) return;
+      balance -= halfBet;
+      insuranceBet = halfBet;
+      saveBalance();
+      AudioFX.chip();
+      resolveInsurancePhase();
+    });
+
+    document.getElementById('declineInsuranceBtn').addEventListener('click', () => {
+      insuranceBet = 0;
+      resolveInsurancePhase();
+    });
+
+    function resolveInsurancePhase() {
+      // Revelar temporalmente para comprobar si el crupier tiene Blackjack
+      const holeCard = dealerHand[1];
+      const dealerTotal = getCardNumericValue(dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
+
+      if (dealerTotal === 21) {
+        holeCard.hidden = false;
+        let msg = '¡El crupier tiene Blackjack! ';
+        if (insuranceBet > 0) {
+          const insPayout = insuranceBet * 3; // Devuelve seguro + 2:1
+          balance += insPayout;
+          msg += `Ganas el seguro (+$${insuranceBet * 2}). `;
+        }
+
+        const playerHasBJ = isNaturalBlackjack(playerHands[0]);
+        if (playerHasBJ) {
+          balance += playerHands[0].bet;
+          playerHands[0].resultLabel = 'Empate (Push)';
+          playerHands[0].resultClass = 'res-push';
+          msg += 'Ambos tienen Blackjack: Empate.';
+        } else {
+          playerHands[0].resultLabel = 'Pierde';
+          playerHands[0].resultClass = 'res-lose';
+          AudioFX.lose();
+        }
+
+        saveBalance();
+        phase = 'ROUND_OVER';
+        currentBet = 0;
+        elStatus.textContent = msg;
+        renderTable();
+      } else {
+        if (insuranceBet > 0) {
+          elStatus.textContent = 'El crupier no tiene Blackjack. Pierdes el seguro; continúa tu turno.';
+        } else {
+          elStatus.textContent = 'El crupier no tiene Blackjack. Tu turno.';
+        }
+        checkInitialBlackjacks(true);
+      }
+    }
+
+    function checkInitialBlackjacks(skipDealerPeek = false) {
+      const holeCard = dealerHand[1];
+      const dealerTotal = getCardNumericValue(dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
+      const playerHasBJ = isNaturalBlackjack(playerHands[0]);
+
+      // Peek si el crupier muestra carta de valor 10 (o As sin seguro disponible)
+      if (!skipDealerPeek && dealerTotal === 21) {
+        holeCard.hidden = false;
+        if (playerHasBJ) {
+          balance += playerHands[0].bet;
+          playerHands[0].resultLabel = 'Empate (Push)';
+          playerHands[0].resultClass = 'res-push';
+          elStatus.textContent = '¡Doble Blackjack! Empate, recuperas tu apuesta.';
+        } else {
+          playerHands[0].resultLabel = 'Pierde';
+          playerHands[0].resultClass = 'res-lose';
+          elStatus.textContent = '¡El crupier tiene Blackjack natural!';
+          AudioFX.lose();
+        }
+        saveBalance();
+        phase = 'ROUND_OVER';
+        currentBet = 0;
+        renderTable();
+        return;
+      }
+
+      // Si solo el jugador tiene Blackjack natural -> Pago 3:2 inmediato
+      if (playerHasBJ) {
+        holeCard.hidden = false;
+        const winAmount = playerHands[0].bet + (playerHands[0].bet * 1.5);
+        balance += winAmount;
+        playerHands[0].resultLabel = 'Blackjack 3:2';
+        playerHands[0].resultClass = 'res-bj';
+        saveBalance();
+        AudioFX.win();
+        phase = 'ROUND_OVER';
+        currentBet = 0;
+        elStatus.textContent = `¡BLACKJACK NATURAL! Ganas $${(playerHands[0].bet * 1.5).toLocaleString()}.`;
+        renderTable();
+        return;
+      }
+
+      phase = 'PLAYER_TURN';
+      elStatus.textContent = 'Tu turno: elige una acción.';
+      renderTable();
+    }
+
+    // ==========================================
+    // ACCIONES DEL JUGADOR
+    // ==========================================
+    document.getElementById('hitBtn').addEventListener('click', () => {
+      if (phase !== 'PLAYER_TURN') return;
+      const hand = playerHands[activeHandIndex];
+      hand.cards.push(drawCard(false));
+      const { total } = evaluateHand(hand.cards);
+
+      if (total > 21) {
+        hand.status = 'bust';
+        hand.resultLabel = 'Te pasaste';
+        hand.resultClass = 'res-lose';
+        AudioFX.lose();
+        advanceToNextHand();
+      } else if (total === 21) {
+        hand.status = 'stand';
+        advanceToNextHand();
+      } else {
+        renderTable();
+      }
+    });
+
+    document.getElementById('standBtn').addEventListener('click', () => {
+      if (phase !== 'PLAYER_TURN') return;
+      playerHands[activeHandIndex].status = 'stand';
+      advanceToNextHand();
+    });
+
+    document.getElementById('doubleBtn').addEventListener('click', () => {
+      if (phase !== 'PLAYER_TURN') return;
+      const hand = playerHands[activeHandIndex];
+      if (hand.cards.length !== 2 || balance < hand.bet || hand.isSplitAce) return;
+
+      balance -= hand.bet;
+      hand.bet *= 2;
+      saveBalance();
+      AudioFX.chip();
+
+      hand.cards.push(drawCard(false));
+      const { total } = evaluateHand(hand.cards);
+
+      if (total > 21) {
+        hand.status = 'bust';
+        hand.resultLabel = 'Te pasaste';
+        hand.resultClass = 'res-lose';
+        AudioFX.lose();
+      } else {
+        hand.status = 'stand';
+      }
+      advanceToNextHand();
+    });
+
+    document.getElementById('splitBtn').addEventListener('click', () => {
+      if (phase !== 'PLAYER_TURN') return;
+      const hand = playerHands[activeHandIndex];
+      if (hand.cards.length !== 2 || balance < hand.bet || playerHands.length >= 4) return;
+
+      const c1 = hand.cards[0];
+      const c2 = hand.cards[1];
+      if (getCardNumericValue(c1.rank) !== getCardNumericValue(c2.rank)) return;
+
+      balance -= hand.bet;
+      saveBalance();
+      AudioFX.chip();
+
+      const splittingAces = c1.rank === 'A';
+
+      const hand1 = {
+        cards: [c1, drawCard(false)],
+        bet: hand.bet,
+        isSplit: true,
+        isSplitAce: splittingAces,
+        status: splittingAces ? 'stand' : 'playing',
+        resultLabel: '',
+        resultClass: ''
+      };
+
+      const hand2 = {
+        cards: [c2, drawCard(false)],
+        bet: hand.bet,
+        isSplit: true,
+        isSplitAce: splittingAces,
+        status: splittingAces ? 'stand' : 'playing',
+        resultLabel: '',
+        resultClass: ''
+      };
+
+      playerHands.splice(activeHandIndex, 1, hand1, hand2);
+
+      // Regla oficial: al dividir Ases solo se reparte 1 carta por mano y se planta automáticamente
+      if (splittingAces) {
+        elStatus.textContent = 'Ases divididos: 1 carta por mano. Turno del crupier.';
+        renderTable();
+        setTimeout(startDealerTurn, 650);
+      } else {
+        // Si la primera mano dividida ya suma 21, pasar a la siguiente
+        if (evaluateHand(hand1.cards).total === 21) {
+          hand1.status = 'stand';
+          advanceToNextHand();
+        } else {
+          elStatus.textContent = `Mano dividida. Jugando Mano ${activeHandIndex + 1}.`;
+          renderTable();
+        }
+      }
+    });
+
+    document.getElementById('surrenderBtn').addEventListener('click', () => {
+      if (phase !== 'PLAYER_TURN') return;
+      const hand = playerHands[activeHandIndex];
+      if (playerHands.length !== 1 || hand.cards.length !== 2 || hand.isSplit) return;
+
+      const refund = Math.floor(hand.bet / 2);
+      balance += refund;
+      saveBalance();
+
+      hand.status = 'surrender';
+      hand.resultLabel = 'Rendido';
+      hand.resultClass = 'res-push';
+
+      phase = 'ROUND_OVER';
+      currentBet = 0;
+      elStatus.textContent = `Te has rendido. Recuperas $${refund}.`;
+      renderTable();
+    });
+
+    function advanceToNextHand() {
+      // Buscar siguiente mano pendiente de jugar
+      let nextIdx = activeHandIndex + 1;
+      while (nextIdx < playerHands.length && playerHands[nextIdx].status !== 'playing') {
+        nextIdx++;
+      }
+
+      if (nextIdx < playerHands.length) {
+        activeHandIndex = nextIdx;
+        if (evaluateHand(playerHands[activeHandIndex].cards).total === 21) {
+          playerHands[activeHandIndex].status = 'stand';
+          advanceToNextHand();
+          return;
+        }
+        elStatus.textContent = `Jugando Mano ${activeHandIndex + 1} de ${playerHands.length}.`;
+        renderTable();
+      } else {
+        startDealerTurn();
+      }
+    }
+
+    // ==========================================
+    // TURNO DEL CRUPIER Y LIQUIDACIÓN
+    // ==========================================
+    function startDealerTurn() {
+      phase = 'DEALER_TURN';
+      // Revelar carta oculta
+      dealerHand.forEach(c => c.hidden = false);
+      renderTable();
+
+      const hasLiveHands = playerHands.some(h => h.status === 'stand');
+      if (!hasLiveHands) {
+        finalizeRound();
+        return;
+      }
+
+      elStatus.textContent = 'Turno del crupier...';
+
+      const dealerStep = () => {
+        const { total } = evaluateHand(dealerHand);
+        // Crupier pide hasta 16 y se planta en todos los 17 (S17)
+        if (total < 17) {
+          dealerHand.push(drawCard(false));
+          renderTable();
+          setTimeout(dealerStep, 550);
+        } else {
+          finalizeRound();
+        }
+      };
+
+      setTimeout(dealerStep, 550);
+    }
+
+    function finalizeRound() {
+      const dealerTotal = evaluateHand(dealerHand).total;
+      const dealerBusted = dealerTotal > 21;
+      let netWins = 0;
+      let anyWin = false;
+
+      playerHands.forEach(hand => {
+        if (hand.status === 'bust' || hand.status === 'surrender') {
+          return;
+        }
+
+        const playerTotal = evaluateHand(hand.cards).total;
+
+        if (dealerBusted || playerTotal > dealerTotal) {
+          balance += hand.bet * 2;
+          netWins += hand.bet;
+          anyWin = true;
+          hand.resultLabel = dealerBusted ? 'Gana (Crupier se pasa)' : 'Gana';
+          hand.resultClass = 'res-win';
+        } else if (playerTotal === dealerTotal) {
+          balance += hand.bet;
+          hand.resultLabel = 'Empate (Push)';
+          hand.resultClass = 'res-push';
+        } else {
+          netWins -= hand.bet;
+          hand.resultLabel = 'Pierde';
+          hand.resultClass = 'res-lose';
+        }
+      });
+
+      saveBalance();
+      phase = 'ROUND_OVER';
+      currentBet = 0;
+
+      if (anyWin) {
+        AudioFX.win();
+        elStatus.textContent = dealerBusted
+          ? `¡El crupier se pasó con ${dealerTotal}! Has ganado la ronda.`
+          : `¡Ronda finalizada! Has vencido al crupier (${dealerTotal}).`;
+      } else if (playerHands.some(h => h.resultClass === 'res-push')) {
+        elStatus.textContent = `Empate con el crupier (${dealerTotal}). Recuperas tu apuesta.`;
+      } else {
+        AudioFX.lose();
+        elStatus.textContent = dealerBusted
+          ? 'Te pasaste de 21. La banca gana.'
+          : `La banca gana con ${dealerTotal}.`;
+      }
+
+      renderTable();
+    }
+
+    // ==========================================
+    // TRANSICIÓN AL SIGUIENTE CICLO
+    // ==========================================
+    document.getElementById('newRoundBtn').addEventListener('click', resetForNewBettingCycle);
+
+    document.getElementById('quickRebetBtn').addEventListener('click', () => {
+      if (lastBet <= 0 || balance < lastBet) return;
+      resetForNewBettingCycle();
+      balance -= lastBet;
+      currentBet = lastBet;
+      saveBalance();
+      startRound();
+    });
+
+    function resetForNewBettingCycle() {
+      phase = 'BETTING';
+      currentBet = 0;
+      insuranceBet = 0;
+      dealerHand = [];
+      playerHands = [];
+      activeHandIndex = 0;
+
+      if (shoe.length < RESHUFFLE_THRESHOLD) {
+        buildAndShuffleShoe();
+        elStatus.textContent = 'Zapato barajado de nuevo. Realiza tu próxima apuesta.';
+      } else {
+        elStatus.textContent = 'Nueva ronda: selecciona tus fichas para apostar.';
+      }
+      renderTable();
+    }
+
+    // ==========================================
+    // CONTROLES DE UI ADICIONALES (SONIDO Y REGLAS)
+    // ==========================================
+    document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+      const on = AudioFX.toggle();
+      e.target.textContent = on ? '🔊 Sonido' : '🔇 Silencio';
+    });
+
+    const rulesModal = document.getElementById('rulesModal');
+    document.getElementById('rulesBtn').addEventListener('click', () => rulesModal.classList.add('open'));
+    document.getElementById('closeRulesBtn').addEventListener('click', () => rulesModal.classList.remove('open'));
+    rulesModal.addEventListener('click', (e) => {
+      if (e.target === rulesModal) rulesModal.classList.remove('open');
+    });
+
+    // Inicializar juego
+    buildAndShuffleShoe();
+    renderTable();
+  </script>
+</body>
+</html>
