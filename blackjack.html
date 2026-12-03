@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blackjack Casino — Mesa Oficial</title>
+  <title>Blackjack Royale — Multijugador</title>
+  <!-- PeerJS para conexiones P2P por código en hosting estático (GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --felt-center: #146c43;
@@ -15,7 +17,7 @@
       --red-suit: #c92a2a;
       --black-suit: #1a1b1e;
       --text-light: #f8f9fa;
-      --panel-bg: rgba(10, 25, 18, 0.85);
+      --panel-bg: rgba(10, 25, 18, 0.9);
     }
 
     * {
@@ -33,7 +35,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border: 10px solid var(--dark-wood);
+      border: 8px solid var(--dark-wood);
       box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.75);
       overflow-x: hidden;
     }
@@ -43,26 +45,49 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 24px;
+      padding: 10px 20px;
       background: var(--panel-bg);
       border-bottom: 2px solid var(--gold);
       flex-wrap: wrap;
       gap: 10px;
     }
 
-    .brand {
+    .brand-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
       font-weight: 800;
       letter-spacing: 1px;
       color: var(--gold-light);
-      font-size: 1.2rem;
+      font-size: 1.15rem;
+    }
+
+    .room-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212, 175, 55, 0.15);
+      border: 1px solid var(--gold);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .room-pill:hover {
+      background: rgba(212, 175, 55, 0.3);
     }
 
     .stats-bar {
       display: flex;
-      gap: 18px;
+      gap: 12px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -70,20 +95,20 @@
     .stat-box {
       background: rgba(0, 0, 0, 0.45);
       border: 1px solid rgba(212, 175, 55, 0.4);
-      padding: 6px 14px;
+      padding: 4px 12px;
       border-radius: 8px;
       text-align: center;
     }
 
     .stat-label {
-      font-size: 0.7rem;
+      font-size: 0.65rem;
       text-transform: uppercase;
       color: #adb5bd;
       letter-spacing: 0.5px;
     }
 
     .stat-value {
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       font-weight: 700;
       color: var(--gold-light);
     }
@@ -97,10 +122,10 @@
       background: transparent;
       border: 1px solid var(--gold);
       color: var(--gold-light);
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       transition: all 0.2s;
     }
 
@@ -114,26 +139,13 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      justify-content: space-around;
+      justify-content: space-between;
       align-items: center;
-      padding: 16px;
-      position: relative;
-      max-width: 1100px;
+      padding: 12px 16px;
+      max-width: 1360px;
       width: 100%;
       margin: 0 auto;
-    }
-
-    .table-rules-banner {
-      text-align: center;
-      color: rgba(255, 255, 255, 0.32);
-      font-weight: 700;
-      letter-spacing: 2px;
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      border-top: 1px solid rgba(212, 175, 55, 0.25);
-      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
-      padding: 6px 20px;
-      margin: 6px 0;
+      gap: 10px;
     }
 
     .zone {
@@ -141,81 +153,177 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .zone-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 0.9rem;
+      font-weight: 700;
       letter-spacing: 1px;
       text-transform: uppercase;
       color: #e9ecef;
     }
 
     .score-badge {
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.7);
       border: 1px solid var(--gold);
       color: var(--gold-light);
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 12px;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      min-width: 36px;
+      min-width: 32px;
       text-align: center;
     }
 
-    /* Contenedor de manos (soporta Split) */
-    .hands-container {
+    .table-rules-banner {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.32);
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      border-top: 1px solid rgba(212, 175, 55, 0.22);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+      padding: 4px 16px;
+    }
+
+    .status-banner {
+      background: rgba(0, 0, 0, 0.8);
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 8px 22px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: center;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45);
+      max-width: 95%;
+    }
+
+    /* Cuadrícula de hasta 5 asientos */
+    .seats-grid {
       display: flex;
       justify-content: center;
-      gap: 24px;
+      align-items: stretch;
+      gap: 14px;
       flex-wrap: wrap;
       width: 100%;
     }
 
-    .hand-box {
+    .seat-card {
+      flex: 1 1 215px;
+      max-width: 265px;
+      min-width: 195px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px 16px;
-      border-radius: 14px;
-      border: 2px solid transparent;
-      background: rgba(0, 0, 0, 0.15);
+      justify-content: space-between;
       transition: all 0.25s ease;
-      min-width: 160px;
+      position: relative;
     }
 
-    .hand-box.active-hand {
+    .seat-card.is-me {
+      border-color: rgba(212, 175, 55, 0.55);
+      background: rgba(15, 45, 30, 0.55);
+    }
+
+    .seat-card.active-turn {
       border-color: var(--gold-light);
-      background: rgba(212, 175, 55, 0.12);
-      box-shadow: 0 0 20px rgba(243, 212, 110, 0.25);
+      background: rgba(212, 175, 55, 0.18);
+      box-shadow: 0 0 22px rgba(243, 212, 110, 0.35);
+      transform: translateY(-4px);
+    }
+
+    .seat-card.sitting-out {
+      opacity: 0.6;
+    }
+
+    .seat-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .seat-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-balance {
+      font-size: 0.8rem;
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+
+    .seat-hands-wrap {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+      min-height: 118px;
+      align-items: center;
+    }
+
+    .sub-hand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .sub-hand.active-subhand {
+      border-color: var(--gold-light);
+      background: rgba(255, 255, 255, 0.08);
     }
 
     .hand-meta {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.85rem;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .hand-bet-tag {
       background: #111;
       color: var(--gold-light);
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       font-weight: 700;
+      font-size: 0.78rem;
       border: 1px solid rgba(212, 175, 55, 0.4);
     }
 
     .hand-result-tag {
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
     }
 
@@ -223,40 +331,53 @@
     .res-lose { background: #c92a2a; color: #fff; }
     .res-push { background: #495057; color: #fff; }
     .res-bj { background: var(--gold); color: #111; }
+    .res-ready { background: #1971c2; color: #fff; }
 
     /* Cartas */
     .cards-row {
       display: flex;
       justify-content: center;
-      min-height: 126px;
-      padding-left: 28px;
+      min-height: 94px;
+      padding-left: 22px;
+    }
+
+    .dealer-cards-row {
+      min-height: 114px;
+      padding-left: 26px;
     }
 
     .card {
-      width: 86px;
-      height: 124px;
+      width: 66px;
+      height: 94px;
       background: var(--card-bg);
-      border-radius: 8px;
-      box-shadow: -3px 4px 10px rgba(0, 0, 0, 0.45);
-      margin-left: -28px;
+      border-radius: 7px;
+      box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.5);
+      margin-left: -22px;
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 6px 8px;
+      padding: 4px 6px;
       font-weight: 700;
-      animation: dealAnim 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation: dealAnim 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
       border: 1px solid #dee2e6;
+    }
+
+    .dealer-cards-row .card {
+      width: 80px;
+      height: 114px;
+      margin-left: -26px;
+      padding: 6px 8px;
     }
 
     @keyframes dealAnim {
       from {
         opacity: 0;
-        transform: translateY(-30px) scale(0.9) rotate(-4deg);
+        transform: translateY(-24px) scale(0.9);
       }
       to {
         opacity: 1;
-        transform: translateY(0) scale(1) rotate(0);
+        transform: translateY(0) scale(1);
       }
     }
 
@@ -268,8 +389,12 @@
       flex-direction: column;
       align-items: center;
       line-height: 1;
-      font-size: 1rem;
-      width: 18px;
+      font-size: 0.85rem;
+      width: 15px;
+    }
+
+    .dealer-cards-row .card-corner {
+      font-size: 0.95rem;
     }
 
     .card-corner.bottom {
@@ -282,68 +407,54 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 2.1rem;
+      font-size: 1.55rem;
       opacity: 0.9;
+    }
+
+    .dealer-cards-row .card-center {
+      font-size: 1.95rem;
     }
 
     .card.back {
       background: repeating-linear-gradient(
         45deg,
         #8b1e1e,
-        #8b1e1e 8px,
-        #661212 8px,
-        #661212 16px
+        #8b1e1e 7px,
+        #661212 7px,
+        #661212 14px
       );
-      border: 3px solid #fff;
+      border: 2px solid #fff;
     }
 
-    /* Mensaje de estado central */
-    .status-banner {
-      background: rgba(0, 0, 0, 0.78);
-      border: 1px solid var(--gold);
-      color: #fff;
-      padding: 10px 24px;
-      border-radius: 30px;
-      font-size: 1rem;
-      font-weight: 600;
-      text-align: center;
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-      max-width: 90%;
-    }
-
-    /* Controles inferiores (Fichas y Botones de acción) */
+    /* Pie de controles */
     footer {
       background: var(--panel-bg);
       border-top: 2px solid var(--gold);
-      padding: 14px 20px;
+      padding: 12px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
     }
 
     .chips-rack {
       display: flex;
-      gap: 14px;
+      gap: 12px;
       align-items: center;
       flex-wrap: wrap;
       justify-content: center;
     }
 
     .chip {
-      width: 58px;
-      height: 58px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       border: 4px dashed #fff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       color: #fff;
       cursor: pointer;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(0, 0, 0, 0.25);
@@ -351,11 +462,7 @@
     }
 
     .chip:hover:not(:disabled) {
-      transform: translateY(-5px) scale(1.06);
-    }
-
-    .chip:active:not(:disabled) {
-      transform: translateY(0) scale(0.96);
+      transform: translateY(-4px) scale(1.06);
     }
 
     .chip:disabled {
@@ -370,17 +477,18 @@
 
     .actions-bar {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
     }
 
     .btn-action {
-      padding: 11px 20px;
+      padding: 10px 18px;
       border: none;
       border-radius: 8px;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -407,16 +515,24 @@
     .btn-surrender { background: #495057; color: #fff; }
     .btn-secondary { background: #343a40; color: #f8f9fa; border: 1px solid #6c757d; }
 
-    /* Modal de reglas */
+    .wait-note {
+      color: var(--gold-light);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 6px 12px;
+    }
+
+    /* Modales (Lobby y Reglas) */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 100;
       padding: 16px;
+      backdrop-filter: blur(4px);
     }
 
     .modal-overlay.open {
@@ -424,33 +540,125 @@
     }
 
     .modal-content {
-      background: #132a1e;
+      background: #12291d;
       border: 2px solid var(--gold);
-      border-radius: 12px;
-      max-width: 540px;
+      border-radius: 14px;
+      max-width: 500px;
       width: 100%;
       padding: 24px;
       color: #f8f9fa;
-      line-height: 1.55;
-      max-height: 85vh;
+      line-height: 1.5;
+      max-height: 90vh;
       overflow-y: auto;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
     }
 
     .modal-content h2 {
       color: var(--gold-light);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.4);
       padding-bottom: 8px;
+      text-align: center;
     }
 
-    .modal-content ul {
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      color: #adb5bd;
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .input-field.code-input {
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      text-align: center;
+      font-size: 1.25rem;
+    }
+
+    .lobby-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .lobby-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .lobby-box h3 {
+      font-size: 0.95rem;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .party-list {
+      list-style: none;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .party-list li {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-weight: 600;
+    }
+
+    .big-code-display {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--gold-light);
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px dashed var(--gold);
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin: 10px 0;
+      cursor: pointer;
+    }
+
+    .modal-content ul.rules-list {
       margin-left: 20px;
       margin-bottom: 16px;
     }
 
-    .modal-content li {
+    .modal-content ul.rules-list li {
       margin-bottom: 6px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
 
     .hidden {
@@ -458,26 +666,27 @@
     }
 
     @media (max-width: 600px) {
+      .seat-card {
+        min-width: 155px;
+        flex: 1 1 155px;
+      }
       .card {
-        width: 68px;
-        height: 98px;
-        margin-left: -22px;
+        width: 54px;
+        height: 78px;
+        margin-left: -18px;
       }
       .cards-row {
-        min-height: 100px;
-        padding-left: 22px;
-      }
-      .card-center {
-        font-size: 1.6rem;
+        min-height: 78px;
+        padding-left: 18px;
       }
       .chip {
-        width: 50px;
-        height: 50px;
-        font-size: 0.85rem;
+        width: 46px;
+        height: 46px;
+        font-size: 0.8rem;
       }
       .btn-action {
-        padding: 9px 14px;
-        font-size: 0.85rem;
+        padding: 8px 12px;
+        font-size: 0.8rem;
       }
     }
   </style>
@@ -485,14 +694,23 @@
 <body>
 
   <header>
-    <div class="brand">♠️ BLACKJACK ROYALE</div>
+    <div class="brand-group">
+      <div class="brand">♠️ BLACKJACK ROYALE</div>
+      <div class="room-pill hidden" id="roomPill" title="Clic para copiar código de sala">
+        <span id="roomCodeBadge">SALA: ----</span>
+        <span>•</span>
+        <span id="playerCountBadge">1/5</span>
+        <span>📋</span>
+      </div>
+    </div>
+
     <div class="stats-bar">
       <div class="stat-box">
-        <div class="stat-label">Saldo</div>
+        <div class="stat-label">Tu Saldo</div>
         <div class="stat-value" id="balanceDisplay">$1,000</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Apuesta Total</div>
+        <div class="stat-label">Tu Apuesta</div>
         <div class="stat-value" id="betDisplay">$0</div>
       </div>
       <div class="stat-box">
@@ -500,9 +718,11 @@
         <div class="stat-value" id="shoeDisplay">312</div>
       </div>
     </div>
+
     <div class="header-btns">
-      <button class="btn-small" id="soundToggleBtn" title="Activar/Desactivar sonido">🔊 Sonido</button>
+      <button class="btn-small" id="soundToggleBtn">🔊 Sonido</button>
       <button class="btn-small" id="rulesBtn">📜 Reglas</button>
+      <button class="btn-small" id="leaveLobbyBtn">🚪 Sala</button>
     </div>
   </header>
 
@@ -513,40 +733,38 @@
         <span>Crupier</span>
         <span class="score-badge" id="dealerScore">0</span>
       </div>
-      <div class="cards-row" id="dealerCards"></div>
+      <div class="cards-row dealer-cards-row" id="dealerCards"></div>
     </section>
 
     <div class="table-rules-banner">
-      Blackjack paga 3 a 2 • El crupier se planta en todos los 17 • Seguro paga 2 a 1
+      Blackjack paga 3:2 • Crupier se planta en 17 • Seguro paga 2:1 • Hasta 5 jugadores
     </div>
 
     <!-- Mensaje central de estado -->
     <div class="status-banner" id="statusMessage">
-      Selecciona tus fichas para realizar una apuesta y pulsa REPARTIR.
+      Configura tu partida en el menú principal.
     </div>
 
-    <!-- Zona del Jugador -->
+    <!-- Zona de los Asientos (1 a 5 jugadores) -->
     <section class="zone">
-      <div class="hands-container" id="playerHandsContainer"></div>
-      <div class="zone-header">
-        <span>Tus Manos</span>
-      </div>
+      <div class="seats-grid" id="seatsGrid"></div>
     </section>
   </main>
 
   <footer>
-    <!-- Controles de Apuesta (Ciclo de inicio) -->
-    <div id="bettingControls" class="chips-rack">
+    <!-- Controles de Apuesta -->
+    <div id="bettingControls" class="chips-rack hidden">
       <button class="chip chip-5" data-val="5">$5</button>
       <button class="chip chip-25" data-val="25">$25</button>
       <button class="chip chip-100" data-val="100">$100</button>
       <button class="chip chip-500" data-val="500">$500</button>
     </div>
 
-    <div id="bettingActions" class="actions-bar">
+    <div id="bettingActions" class="actions-bar hidden">
       <button class="btn-action btn-secondary" id="clearBetBtn">Limpiar</button>
-      <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir Apuesta</button>
-      <button class="btn-action btn-deal" id="dealBtn" disabled>Repartir</button>
+      <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir</button>
+      <button class="btn-action btn-split" id="readyBetBtn" disabled>Listo</button>
+      <button class="btn-action btn-deal hidden" id="hostDealBtn" disabled>▶ Repartir Mesa</button>
       <button class="btn-action btn-hit hidden" id="reloadBtn">Recargar $1,000</button>
     </div>
 
@@ -554,9 +772,10 @@
     <div id="insuranceActions" class="actions-bar hidden">
       <button class="btn-action btn-deal" id="takeInsuranceBtn">Tomar Seguro ($0)</button>
       <button class="btn-action btn-secondary" id="declineInsuranceBtn">No, Gracias</button>
+      <span class="wait-note hidden" id="insuranceWaitNote">Esperando decisiones de seguro...</span>
     </div>
 
-    <!-- Controles de Juego Activo -->
+    <!-- Controles de Turno Activo -->
     <div id="playActions" class="actions-bar hidden">
       <button class="btn-action btn-hit" id="hitBtn">Pedir</button>
       <button class="btn-action btn-stand" id="standBtn">Plantarse</button>
@@ -565,26 +784,92 @@
       <button class="btn-action btn-surrender" id="surrenderBtn">Rendirse</button>
     </div>
 
+    <!-- Espera de turno de otro jugador -->
+    <div id="otherTurnBar" class="actions-bar hidden">
+      <span class="wait-note" id="otherTurnNote">Esperando jugada...</span>
+      <button class="btn-action btn-secondary hidden" id="hostSkipTurnBtn">Saltar Turno (AFK)</button>
+    </div>
+
     <!-- Controles Fin de Ronda -->
     <div id="roundOverActions" class="actions-bar hidden">
-      <button class="btn-action btn-deal" id="newRoundBtn">Nueva Ronda</button>
-      <button class="btn-action btn-hit" id="quickRebetBtn">Repetir Apuesta y Repartir</button>
+      <button class="btn-action btn-deal hidden" id="hostNewRoundBtn">▶ Siguiente Ronda</button>
+      <span class="wait-note hidden" id="guestRoundWaitNote">Esperando a que el líder inicie la siguiente ronda...</span>
     </div>
   </footer>
 
-  <!-- Modal de Reglas -->
+  <!-- MODAL DE LOBBY / FIESTA MULTIJUGADOR -->
+  <div class="modal-overlay open" id="lobbyModal">
+    <div class="modal-content">
+      <h2>♠️ Fiesta Blackjack (1–5 Jugadores)</h2>
+
+      <!-- Paso 1: Elegir modo -->
+      <div id="lobbySetupView">
+        <div class="form-group">
+          <label for="playerNameInput">Tu Nombre en la Mesa</label>
+          <input type="text" id="playerNameInput" class="input-field" maxlength="14" placeholder="Ej. Carlos" />
+        </div>
+
+        <div class="lobby-cards">
+          <div class="lobby-box">
+            <h3>👑 Crear Fiesta (Eres el Líder)</h3>
+            <p style="font-size: 0.85rem; color: #ced4da; margin-bottom: 10px;">
+              Genera un código para invitar hasta 4 amigos y empieza la mesa cuando tú decidas.
+            </p>
+            <button class="btn-action btn-deal" id="createPartyBtn" style="width: 100%;">Crear Sala Privada</button>
+          </div>
+
+          <div class="lobby-box">
+            <h3>🎟️ Unirse a una Fiesta por Código</h3>
+            <div class="join-row">
+              <input type="text" id="joinCodeInput" class="input-field code-input" maxlength="4" placeholder="ABCD" />
+              <button class="btn-action btn-hit" id="joinPartyBtn">Entrar</button>
+            </div>
+          </div>
+
+          <button class="btn-action btn-secondary" id="soloPlayBtn" style="width: 100%;">
+            Jugar Solo (Sin Conexión)
+          </button>
+        </div>
+
+        <p id="lobbyErrorMsg" style="color: #ff6b6b; font-size: 0.88rem; margin-top: 10px; text-align: center;"></p>
+      </div>
+
+      <!-- Paso 2: Sala de espera antes de abrir la mesa -->
+      <div id="lobbyWaitingView" class="hidden">
+        <p style="text-align: center; font-size: 0.9rem; color: #ced4da;">
+          Comparte este código con tus amigos (máximo 5 en mesa):
+        </p>
+        <div class="big-code-display" id="lobbyBigCode" title="Clic para copiar">----</div>
+        <p id="copyFeedback" style="text-align: center; font-size: 0.8rem; color: var(--gold-light); min-height: 18px;"></p>
+
+        <ul class="party-list" id="lobbyPlayersList"></ul>
+
+        <button class="btn-action btn-deal hidden" id="hostStartTableBtn" style="width: 100%; margin-top: 8px;">
+          ▶ Empezar Mesa Ahora
+        </button>
+        <p id="guestLobbyWaitText" class="hidden" style="text-align: center; color: var(--gold-light); font-weight: 600; margin-top: 10px;">
+          Esperando a que el líder de la fiesta empiece la mesa...
+        </p>
+        <button class="btn-action btn-secondary" id="cancelLobbyBtn" style="width: 100%; margin-top: 10px;">
+          Salir de la Sala
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE REGLAS -->
   <div class="modal-overlay" id="rulesModal">
     <div class="modal-content">
       <h2>Reglas Oficiales de la Mesa</h2>
-      <ul>
-        <li><strong>Objetivo:</strong> Superar la puntuación del crupier sin pasarse de 21.</li>
-        <li><strong>Valor de las cartas:</strong> Del 2 al 10 valen su número; J, Q y K valen 10; el As vale 11 o 1 automáticamente para evitar pasarse.</li>
-        <li><strong>Blackjack Natural:</strong> Un As + una figura/10 en las dos primeras cartas paga <strong>3:2</strong> (1.5 veces tu apuesta).</li>
-        <li><strong>Crupier:</strong> Pide carta con 16 o menos y se planta en todos los 17 (incluyendo 17 blando).</li>
-        <li><strong>Doblar (Double Down):</strong> Duplica tu apuesta inicial a cambio de recibir exactamente 1 carta más.</li>
-        <li><strong>Dividir (Split):</strong> Si tus dos primeras cartas tienen el mismo valor, puedes dividirlas en manos separadas (hasta 4 manos). Al dividir Ases, cada mano recibe 1 sola carta.</li>
-        <li><strong>Seguro (Insurance):</strong> Si el crupier muestra un As, puedes apostar hasta la mitad de tu apuesta inicial a que tiene Blackjack (paga 2:1).</li>
-        <li><strong>Rendirse (Surrender):</strong> En tu mano inicial puedes rendirte para recuperar el 50% de tu apuesta.</li>
+      <ul class="rules-list">
+        <li><strong>Multijugador por Fiesta:</strong> Hasta 5 jugadores comparten el mismo zapato de 6 barajas y juegan contra el crupier por turnos.</li>
+        <li><strong>Control del Líder:</strong> El creador de la sala inicia la mesa y lanza el reparto de cada ronda cuando lo desee. Quienes no apuesten en una ronda observan y entran en la siguiente.</li>
+        <li><strong>Blackjack Natural:</strong> As + carta de valor 10 en las dos primeras cartas paga <strong>3:2</strong>.</li>
+        <li><strong>Crupier:</strong> Pide con 16 o menos y se planta en todos los 17 (S17).</li>
+        <li><strong>Doblar (Double Down):</strong> Duplica tu apuesta inicial a cambio de 1 sola carta adicional.</li>
+        <li><strong>Dividir (Split):</strong> Separa parejas del mismo valor hasta en 4 manos (los Ases divididos reciben 1 carta por mano).</li>
+        <li><strong>Seguro (Insurance):</strong> Si el crupier muestra un As, puedes asegurar tu mano por la mitad de tu apuesta (paga 2:1).</li>
+        <li><strong>Rendirse (Surrender):</strong> Abandona tu mano inicial recuperando el 50% de lo apostado.</li>
       </ul>
       <button class="btn-action btn-deal" id="closeRulesBtn" style="width: 100%;">Entendido</button>
     </div>
@@ -592,7 +877,7 @@
 
   <script>
     // ==========================================
-    // SINTETIZADOR DE SONIDO (Web Audio API)
+    // AUDIO SINTETIZADO (Web Audio API)
     // ==========================================
     const AudioFX = (() => {
       let enabled = true;
@@ -602,7 +887,7 @@
         if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       }
 
-      function playTone(freq, type, duration, vol = 0.12) {
+      function playTone(freq, type, duration, vol = 0.11) {
         if (!enabled) return;
         try {
           init();
@@ -620,25 +905,26 @@
       }
 
       return {
-        toggle() {
-          enabled = !enabled;
-          return enabled;
-        },
-        chip() { playTone(1200, 'sine', 0.08, 0.1); },
-        card() { playTone(320, 'triangle', 0.09, 0.12); },
-        win() {
-          playTone(523.25, 'sine', 0.15, 0.12);
-          setTimeout(() => playTone(659.25, 'sine', 0.25, 0.14), 110);
-        },
-        lose() { playTone(160, 'sawtooth', 0.25, 0.08); }
+        toggle() { enabled = !enabled; return enabled; },
+        play(name) {
+          if (name === 'chip') playTone(1200, 'sine', 0.08, 0.1);
+          if (name === 'card') playTone(320, 'triangle', 0.09, 0.12);
+          if (name === 'win') {
+            playTone(523.25, 'sine', 0.15, 0.12);
+            setTimeout(() => playTone(659.25, 'sine', 0.25, 0.14), 110);
+          }
+          if (name === 'lose') playTone(160, 'sawtooth', 0.25, 0.08);
+        }
       };
     })();
 
     // ==========================================
-    // ESTADO DEL JUEGO Y ZAPATO (6 BARAJAS)
+    // CONSTANTES Y CONFIGURACIÓN
     // ==========================================
+    const MAX_PLAYERS = 5;
     const NUM_DECKS = 6;
     const RESHUFFLE_THRESHOLD = 75;
+    const PEER_PREFIX = 'bj-royale-party-2026-';
     const SUITS = [
       { symbol: '♠', color: 'black' },
       { symbol: '♥', color: 'red' },
@@ -647,65 +933,74 @@
     ];
     const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
-    let shoe = [];
-    let balance = parseInt(localStorage.getItem('bj_balance'), 10);
-    if (isNaN(balance) || balance < 0) balance = 1000;
+    function formatMoney(amount) {
+      return Number.isInteger(amount)
+        ? `$${amount.toLocaleString()}`
+        : `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
 
-    let currentBet = 0;
-    let lastBet = 0;
-    let insuranceBet = 0;
-    let phase = 'BETTING'; // BETTING | INSURANCE | PLAYER_TURN | DEALER_TURN | ROUND_OVER
-
-    let dealerHand = [];
-    let playerHands = [];
-    let activeHandIndex = 0;
-
-    // Referencias DOM
-    const elBalance = document.getElementById('balanceDisplay');
-    const elBet = document.getElementById('betDisplay');
-    const elShoe = document.getElementById('shoeDisplay');
-    const elDealerCards = document.getElementById('dealerCards');
-    const elDealerScore = document.getElementById('dealerScore');
-    const elPlayerHands = document.getElementById('playerHandsContainer');
-    const elStatus = document.getElementById('statusMessage');
-
-    const elBettingControls = document.getElementById('bettingControls');
-    const elBettingActions = document.getElementById('bettingActions');
-    const elInsuranceActions = document.getElementById('insuranceActions');
-    const elPlayActions = document.getElementById('playActions');
-    const elRoundOverActions = document.getElementById('roundOverActions');
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
 
     // ==========================================
-    // LÓGICA DE CARTAS Y CÁLCULO DE MANOS
+    // ESTADO DE RED Y IDENTIDAD LOCAL
+    // ==========================================
+    let netMode = 'NONE'; // 'NONE' | 'SOLO' | 'HOST' | 'GUEST'
+    let peer = null;
+    let hostConn = null; // Para GUEST
+    let guestConns = {}; // peerId -> DataConnection (Para HOST)
+    let mySeatId = 'HOST';
+    let roomCode = '';
+
+    let localName = localStorage.getItem('bj_player_name') || '';
+    let localSavedBalance = parseFloat(localStorage.getItem('bj_balance'));
+    if (isNaN(localSavedBalance) || localSavedBalance <= 0) localSavedBalance = 1000;
+
+    // Estado maestro de la partida (sincronizado del Host hacia todos los Guests)
+    let gameState = {
+      phase: 'LOBBY', // LOBBY | BETTING | INSURANCE | PLAYER_TURN | DEALER_TURN | ROUND_OVER
+      roomCode: '',
+      shoeCount: 312,
+      dealerHand: [],
+      seats: [],
+      activeSeatIdx: 0,
+      activeHandIdx: 0,
+      statusMessage: 'Esperando inicio de mesa...'
+    };
+
+    // Zapato privado del Host (no se envía completo por red para evitar trampas)
+    let hostShoe = [];
+
+    // ==========================================
+    // MOTOR DE CARTAS (EJECUTADO POR EL HOST)
     // ==========================================
     function buildAndShuffleShoe() {
-      shoe = [];
+      hostShoe = [];
       for (let d = 0; d < NUM_DECKS; d++) {
         for (const suit of SUITS) {
           for (const rank of RANKS) {
-            shoe.push({
-              rank,
-              suit: suit.symbol,
-              color: suit.color,
-              hidden: false
-            });
+            hostShoe.push({ rank, suit: suit.symbol, color: suit.color, hidden: false });
           }
         }
       }
-      // Fisher-Yates Shuffle
-      for (let i = shoe.length - 1; i > 0; i--) {
+      for (let i = hostShoe.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+        [hostShoe[i], hostShoe[j]] = [hostShoe[j], hostShoe[i]];
       }
-      updateTopStats();
+      gameState.shoeCount = hostShoe.length;
     }
 
     function drawCard(hidden = false) {
-      if (shoe.length === 0) buildAndShuffleShoe();
-      const card = shoe.pop();
+      if (hostShoe.length === 0) buildAndShuffleShoe();
+      const card = hostShoe.pop();
       card.hidden = hidden;
-      AudioFX.card();
-      updateTopStats();
+      gameState.shoeCount = hostShoe.length;
       return card;
     }
 
@@ -736,27 +1031,797 @@
     }
 
     function isNaturalBlackjack(handObj) {
-      if (handObj.isSplit) return false;
-      if (handObj.cards.length !== 2) return false;
+      if (handObj.isSplit || handObj.cards.length !== 2) return false;
       return evaluateHand(handObj.cards).total === 21;
     }
 
-    function saveBalance() {
-      localStorage.setItem('bj_balance', balance.toString());
+    // ==========================================
+    // SINCRONIZACIÓN HOST <-> GUESTS
+    // ==========================================
+    function syncState(soundToPlay = null) {
+      if (soundToPlay) AudioFX.play(soundToPlay);
+
+      // Guardar saldo local
+      const me = gameState.seats.find(s => s.id === mySeatId);
+      if (me) {
+        localSavedBalance = me.balance;
+        localStorage.setItem('bj_balance', localSavedBalance.toString());
+      }
+
+      if (netMode === 'HOST') {
+        const payload = { type: 'STATE', state: gameState, sound: soundToPlay };
+        Object.values(guestConns).forEach(conn => {
+          if (conn.open) conn.send(payload);
+        });
+      }
+
+      renderAll();
+    }
+
+    function sendIntentToHost(msg) {
+      if (netMode === 'HOST' || netMode === 'SOLO') {
+        handlePlayerIntent(mySeatId, msg);
+      } else if (netMode === 'GUEST' && hostConn && hostConn.open) {
+        hostConn.send(msg);
+      }
     }
 
     // ==========================================
-    // RENDERIZADO DE INTERFAZ
+    // GESTIÓN DE SALA Y CONEXIONES PEERJS
     // ==========================================
-    function updateTopStats() {
-      elBalance.textContent = `$${balance.toLocaleString()}`;
-      const activeTotalBet = phase === 'BETTING'
-        ? currentBet
-        : playerHands.reduce((sum, h) => sum + h.bet, 0) + insuranceBet;
-      elBet.textContent = `$${activeTotalBet.toLocaleString()}`;
-      elShoe.textContent = shoe.length;
+    const lobbyModal = document.getElementById('lobbyModal');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const lobbyErrorMsg = document.getElementById('lobbyErrorMsg');
+
+    playerNameInput.value = localName;
+
+    function getCleanPlayerName() {
+      const val = playerNameInput.value.trim();
+      const finalName = val || `Jugador_${Math.floor(100 + Math.random() * 899)}`;
+      localName = finalName;
+      localStorage.setItem('bj_player_name', finalName);
+      return finalName;
     }
 
+    function cleanupNetwork() {
+      if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+      Object.values(guestConns).forEach(c => { try { c.close(); } catch (e) {} });
+      guestConns = {};
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      netMode = 'NONE';
+    }
+
+    // 1. MODO SOLITARIO
+    document.getElementById('soloPlayBtn').addEventListener('click', () => {
+      cleanupNetwork();
+      const name = getCleanPlayerName();
+      netMode = 'SOLO';
+      mySeatId = 'HOST';
+      roomCode = '';
+
+      buildAndShuffleShoe();
+      gameState = {
+        phase: 'BETTING',
+        roomCode: '',
+        shoeCount: hostShoe.length,
+        dealerHand: [],
+        seats: [{
+          id: 'HOST',
+          name,
+          isHost: true,
+          balance: localSavedBalance,
+          currentBet: 0,
+          lastBet: 0,
+          betReady: false,
+          insuranceBet: 0,
+          insuranceDecided: false,
+          hands: []
+        }],
+        activeSeatIdx: 0,
+        activeHandIdx: 0,
+        statusMessage: 'Selecciona tus fichas y pulsa REPARTIR MESA.'
+      };
+
+      lobbyModal.classList.remove('open');
+      syncState();
+    });
+
+    // 2. CREAR FIESTA (LÍDER / HOST)
+    document.getElementById('createPartyBtn').addEventListener('click', () => {
+      if (typeof Peer === 'undefined') {
+        lobbyErrorMsg.textContent = 'No se pudo cargar PeerJS. Revisa tu conexión o usa Jugar Solo.';
+        return;
+      }
+      cleanupNetwork();
+      const name = getCleanPlayerName();
+      lobbyErrorMsg.textContent = 'Creando sala privada...';
+
+      function tryCreateHost() {
+        const code = generateRoomCode();
+        const p = new Peer(PEER_PREFIX + code);
+
+        p.on('open', () => {
+          peer = p;
+          netMode = 'HOST';
+          mySeatId = 'HOST';
+          roomCode = code;
+          lobbyErrorMsg.textContent = '';
+
+          buildAndShuffleShoe();
+          gameState = {
+            phase: 'LOBBY',
+            roomCode: code,
+            shoeCount: hostShoe.length,
+            dealerHand: [],
+            seats: [{
+              id: 'HOST',
+              name,
+              isHost: true,
+              balance: localSavedBalance,
+              currentBet: 0,
+              lastBet: 0,
+              betReady: false,
+              insuranceBet: 0,
+              insuranceDecided: false,
+              hands: []
+            }],
+            activeSeatIdx: 0,
+            activeHandIdx: 0,
+            statusMessage: 'Esperando a que el líder inicie la mesa...'
+          };
+
+          showWaitingLobbyView();
+          syncState();
+        });
+
+        p.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            if (data.type === 'JOIN') {
+              if (gameState.seats.length >= MAX_PLAYERS) {
+                conn.send({ type: 'ERROR', message: 'La fiesta está llena (máximo 5 jugadores).' });
+                setTimeout(() => conn.close(), 300);
+                return;
+              }
+              const seatId = conn.peer;
+              guestConns[seatId] = conn;
+
+              const guestBal = (typeof data.balance === 'number' && data.balance > 0) ? data.balance : 1000;
+              gameState.seats.push({
+                id: seatId,
+                name: (data.name || 'Invitado').slice(0, 14),
+                isHost: false,
+                balance: guestBal,
+                currentBet: 0,
+                lastBet: 0,
+                betReady: false,
+                insuranceBet: 0,
+                insuranceDecided: true,
+                hands: []
+              });
+
+              conn.send({ type: 'WELCOME', seatId, state: gameState });
+              syncState('chip');
+            } else {
+              handlePlayerIntent(conn.peer, data);
+            }
+          });
+
+          conn.on('close', () => {
+            const leftId = conn.peer;
+            delete guestConns[leftId];
+            handlePlayerDisconnect(leftId);
+          });
+        });
+
+        p.on('error', (err) => {
+          if (err.type === 'unavailable-id') {
+            p.destroy();
+            tryCreateHost();
+          } else {
+            lobbyErrorMsg.textContent = `Error de red: ${err.type}`;
+          }
+        });
+      }
+
+      tryCreateHost();
+    });
+
+    // 3. UNIRSE A FIESTA POR CÓDIGO (INVITADO / GUEST)
+    document.getElementById('joinPartyBtn').addEventListener('click', () => {
+      if (typeof Peer === 'undefined') {
+        lobbyErrorMsg.textContent = 'No se pudo cargar PeerJS. Revisa tu conexión.';
+        return;
+      }
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        lobbyErrorMsg.textContent = 'Introduce un código válido de 4 caracteres.';
+        return;
+      }
+
+      cleanupNetwork();
+      const name = getCleanPlayerName();
+      lobbyErrorMsg.textContent = `Conectando a la sala ${code}...`;
+
+      const p = new Peer();
+      p.on('open', () => {
+        peer = p;
+        const conn = p.connect(PEER_PREFIX + code, { reliable: true });
+        hostConn = conn;
+
+        const timeout = setTimeout(() => {
+          if (netMode !== 'GUEST') {
+            lobbyErrorMsg.textContent = 'No se encontró la sala o el líder no responde.';
+            cleanupNetwork();
+          }
+        }, 8000);
+
+        conn.on('open', () => {
+          conn.send({ type: 'JOIN', name, balance: localSavedBalance });
+        });
+
+        conn.on('data', (data) => {
+          if (data.type === 'WELCOME') {
+            clearTimeout(timeout);
+            netMode = 'GUEST';
+            mySeatId = data.seatId;
+            gameState = data.state;
+            roomCode = gameState.roomCode;
+            lobbyErrorMsg.textContent = '';
+
+            if (gameState.phase === 'LOBBY') {
+              showWaitingLobbyView();
+            } else {
+              lobbyModal.classList.remove('open');
+            }
+            renderAll();
+          } else if (data.type === 'STATE') {
+            const prevPhase = gameState.phase;
+            gameState = data.state;
+
+            // Actualizar saldo guardado
+            const me = gameState.seats.find(s => s.id === mySeatId);
+            if (me) {
+              localSavedBalance = me.balance;
+              localStorage.setItem('bj_balance', localSavedBalance.toString());
+            }
+
+            if (prevPhase === 'LOBBY' && gameState.phase !== 'LOBBY') {
+              lobbyModal.classList.remove('open');
+            }
+            if (data.sound) AudioFX.play(data.sound);
+            renderAll();
+          } else if (data.type === 'ERROR') {
+            clearTimeout(timeout);
+            lobbyErrorMsg.textContent = data.message;
+            cleanupNetwork();
+          }
+        });
+
+        conn.on('close', () => {
+          if (netMode === 'GUEST') {
+            alert('El líder ha cerrado la sala o se perdió la conexión.');
+            resetToLobbyModal();
+          }
+        });
+      });
+
+      p.on('error', () => {
+        lobbyErrorMsg.textContent = 'Error al conectar con el servidor de señalización.';
+        cleanupNetwork();
+      });
+    });
+
+    function showWaitingLobbyView() {
+      document.getElementById('lobbySetupView').classList.add('hidden');
+      document.getElementById('lobbyWaitingView').classList.remove('hidden');
+      document.getElementById('lobbyBigCode').textContent = roomCode;
+      document.getElementById('hostStartTableBtn').classList.toggle('hidden', netMode !== 'HOST');
+      document.getElementById('guestLobbyWaitText').classList.toggle('hidden', netMode === 'HOST');
+    }
+
+    function resetToLobbyModal() {
+      cleanupNetwork();
+      gameState.phase = 'LOBBY';
+      document.getElementById('lobbySetupView').classList.remove('hidden');
+      document.getElementById('lobbyWaitingView').classList.add('hidden');
+      lobbyErrorMsg.textContent = '';
+      lobbyModal.classList.add('open');
+      renderAll();
+    }
+
+    // Copiar código de sala
+    function copyRoomCode() {
+      if (!roomCode) return;
+      navigator.clipboard.writeText(roomCode).catch(() => {});
+      const fb = document.getElementById('copyFeedback');
+      fb.textContent = '¡Código copiado al portapapeles!';
+      setTimeout(() => { fb.textContent = ''; }, 2000);
+
+      const pill = document.getElementById('roomCodeBadge');
+      const orig = pill.textContent;
+      pill.textContent = '¡COPIADO!';
+      setTimeout(() => { pill.textContent = orig; }, 1500);
+    }
+
+    document.getElementById('lobbyBigCode').addEventListener('click', copyRoomCode);
+    document.getElementById('roomPill').addEventListener('click', copyRoomCode);
+    document.getElementById('cancelLobbyBtn').addEventListener('click', resetToLobbyModal);
+    document.getElementById('leaveLobbyBtn').addEventListener('click', () => {
+      if (confirm('¿Quieres salir de la mesa actual y volver al menú de salas?')) {
+        resetToLobbyModal();
+      }
+    });
+
+    // El líder inicia la mesa desde el Lobby cuando sea
+    document.getElementById('hostStartTableBtn').addEventListener('click', () => {
+      if (netMode !== 'HOST') return;
+      gameState.phase = 'BETTING';
+      gameState.statusMessage = 'Coloquen sus apuestas. El líder puede repartir cuando esté listo.';
+      lobbyModal.classList.remove('open');
+      syncState('chip');
+    });
+
+    // ==========================================
+    // MANEJO DE INTENCIONES (AUTORIDAD DEL HOST)
+    // ==========================================
+    function handlePlayerDisconnect(seatId) {
+      const idx = gameState.seats.findIndex(s => s.id === seatId);
+      if (idx === -1) return;
+
+      const wasTurn = (gameState.phase === 'PLAYER_TURN' && gameState.activeSeatIdx === idx);
+      gameState.seats.splice(idx, 1);
+
+      if (gameState.phase === 'PLAYER_TURN') {
+        if (idx < gameState.activeSeatIdx) {
+          gameState.activeSeatIdx--;
+        } else if (wasTurn) {
+          gameState.activeHandIdx = 0;
+          advanceTurn(true);
+          return;
+        }
+      } else if (gameState.phase === 'INSURANCE') {
+        checkAllInsuranceDecided();
+        return;
+      }
+
+      syncState();
+    }
+
+    function handlePlayerIntent(seatId, msg) {
+      const seatIdx = gameState.seats.findIndex(s => s.id === seatId);
+      if (seatIdx === -1) return;
+      const seat = gameState.seats[seatIdx];
+
+      // Fase de apuestas
+      if (gameState.phase === 'BETTING') {
+        if (msg.type === 'BET_ADD') {
+          const val = msg.amount;
+          if ([5, 25, 100, 500].includes(val) && seat.balance >= val) {
+            seat.balance -= val;
+            seat.currentBet += val;
+            seat.betReady = false;
+            syncState('chip');
+          }
+        } else if (msg.type === 'BET_CLEAR') {
+          seat.balance += seat.currentBet;
+          seat.currentBet = 0;
+          seat.betReady = false;
+          syncState('chip');
+        } else if (msg.type === 'BET_REBET') {
+          if (seat.currentBet === 0 && seat.lastBet > 0 && seat.balance >= seat.lastBet) {
+            seat.balance -= seat.lastBet;
+            seat.currentBet = seat.lastBet;
+            seat.betReady = true;
+            syncState('chip');
+          }
+        } else if (msg.type === 'BET_READY') {
+          if (seat.currentBet > 0) {
+            seat.betReady = !seat.betReady;
+            syncState('chip');
+          }
+        } else if (msg.type === 'RELOAD_BALANCE') {
+          if (seat.balance === 0 && seat.currentBet === 0) {
+            seat.balance = 1000;
+            syncState('win');
+          }
+        }
+        return;
+      }
+
+      // Fase de Seguro
+      if (gameState.phase === 'INSURANCE' && msg.type === 'INSURANCE') {
+        if (seat.insuranceDecided || seat.currentBet === 0) return;
+        const halfBet = Math.floor(seat.currentBet / 2);
+        if (msg.take && seat.balance >= halfBet && halfBet > 0) {
+          seat.balance -= halfBet;
+          seat.insuranceBet = halfBet;
+        } else {
+          seat.insuranceBet = 0;
+        }
+        seat.insuranceDecided = true;
+        checkAllInsuranceDecided();
+        return;
+      }
+
+      // Fase de Turno del Jugador
+      if (gameState.phase === 'PLAYER_TURN' && msg.type === 'ACTION') {
+        if (seatIdx !== gameState.activeSeatIdx) return;
+        executeSeatAction(seat, msg.action);
+      }
+    }
+
+    // ==========================================
+    // FLUJO DE RONDA DEL HOST
+    // ==========================================
+    document.getElementById('hostDealBtn').addEventListener('click', () => {
+      if (netMode !== 'HOST' && netMode !== 'SOLO') return;
+      startRound();
+    });
+
+    function startRound() {
+      const activeBettors = gameState.seats.filter(s => s.currentBet > 0);
+      if (activeBettors.length === 0) return;
+
+      if (hostShoe.length < RESHUFFLE_THRESHOLD) {
+        buildAndShuffleShoe();
+      }
+
+      gameState.dealerHand = [];
+      gameState.seats.forEach(seat => {
+        seat.insuranceBet = 0;
+        seat.insuranceDecided = true;
+        if (seat.currentBet > 0) {
+          seat.lastBet = seat.currentBet;
+          seat.hands = [{
+            cards: [],
+            bet: seat.currentBet,
+            isSplit: false,
+            isSplitAce: false,
+            status: 'playing',
+            resultLabel: '',
+            resultClass: ''
+          }];
+        } else {
+          seat.hands = [];
+        }
+      });
+
+      // Reparto alternado oficial: 1ª carta a cada jugador activo -> 1ª al crupier -> 2ª a cada jugador -> 2ª tapada al crupier
+      gameState.seats.forEach(s => { if (s.hands.length) s.hands[0].cards.push(drawCard(false)); });
+      gameState.dealerHand.push(drawCard(false));
+      gameState.seats.forEach(s => { if (s.hands.length) s.hands[0].cards.push(drawCard(false)); });
+      gameState.dealerHand.push(drawCard(true));
+
+      const dealerUpRank = gameState.dealerHand[0].rank;
+
+      // Si el crupier muestra As, ofrecer seguro a los jugadores elegibles
+      if (dealerUpRank === 'A') {
+        let anyEligible = false;
+        gameState.seats.forEach(s => {
+          const halfBet = Math.floor(s.currentBet / 2);
+          if (s.currentBet > 0 && s.balance >= halfBet && halfBet > 0) {
+            s.insuranceDecided = false;
+            anyEligible = true;
+          }
+        });
+
+        if (anyEligible) {
+          gameState.phase = 'INSURANCE';
+          gameState.statusMessage = 'El crupier muestra un As. Decidan si toman Seguro.';
+          syncState('card');
+          return;
+        }
+      }
+
+      checkInitialBlackjacks(false);
+    }
+
+    function checkAllInsuranceDecided() {
+      const pending = gameState.seats.some(s => !s.insuranceDecided);
+      if (pending) {
+        syncState('chip');
+        return;
+      }
+
+      // Todos decidieron -> Verificar si el crupier tiene Blackjack
+      const holeCard = gameState.dealerHand[1];
+      const dealerTotal = getCardNumericValue(gameState.dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
+
+      if (dealerTotal === 21) {
+        holeCard.hidden = false;
+        gameState.seats.forEach(s => {
+          if (s.insuranceBet > 0) {
+            s.balance += s.insuranceBet * 3; // Seguro paga 2:1 + devolución
+          }
+          if (s.hands.length > 0) {
+            const h = s.hands[0];
+            if (isNaturalBlackjack(h)) {
+              s.balance += h.bet;
+              h.status = 'push';
+              h.resultLabel = 'Empate (Push)';
+              h.resultClass = 'res-push';
+            } else {
+              h.status = 'lose';
+              h.resultLabel = 'Pierde';
+              h.resultClass = 'res-lose';
+            }
+          }
+          s.currentBet = 0;
+          s.betReady = false;
+        });
+
+        gameState.phase = 'ROUND_OVER';
+        gameState.statusMessage = '¡El crupier tiene Blackjack natural!';
+        syncState('lose');
+      } else {
+        checkInitialBlackjacks(true);
+      }
+    }
+
+    function checkInitialBlackjacks(skipDealerPeek) {
+      const holeCard = gameState.dealerHand[1];
+      const dealerTotal = getCardNumericValue(gameState.dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
+
+      // Peek cuando crupier muestra 10/J/Q/K
+      if (!skipDealerPeek && dealerTotal === 21) {
+        holeCard.hidden = false;
+        gameState.seats.forEach(s => {
+          if (s.hands.length > 0) {
+            const h = s.hands[0];
+            if (isNaturalBlackjack(h)) {
+              s.balance += h.bet;
+              h.status = 'push';
+              h.resultLabel = 'Empate (Push)';
+              h.resultClass = 'res-push';
+            } else {
+              h.status = 'lose';
+              h.resultLabel = 'Pierde';
+              h.resultClass = 'res-lose';
+            }
+          }
+          s.currentBet = 0;
+          s.betReady = false;
+        });
+
+        gameState.phase = 'ROUND_OVER';
+        gameState.statusMessage = '¡El crupier tiene Blackjack natural!';
+        syncState('lose');
+        return;
+      }
+
+      // Marcar los Blackjacks naturales de los jugadores (se pagan 3:2)
+      let anyBJ = false;
+      gameState.seats.forEach(s => {
+        if (s.hands.length > 0 && isNaturalBlackjack(s.hands[0])) {
+          const h = s.hands[0];
+          h.status = 'blackjack';
+          h.resultLabel = 'Blackjack 3:2';
+          h.resultClass = 'res-bj';
+          s.balance += h.bet * 2.5;
+          anyBJ = true;
+        }
+      });
+
+      gameState.phase = 'PLAYER_TURN';
+      gameState.activeSeatIdx = 0;
+      gameState.activeHandIdx = 0;
+      advanceTurn(true, anyBJ ? 'win' : 'card');
+    }
+
+    function executeSeatAction(seat, action) {
+      const hand = seat.hands[gameState.activeHandIdx];
+      if (!hand || hand.status !== 'playing') return;
+
+      if (action === 'HIT') {
+        hand.cards.push(drawCard(false));
+        const { total } = evaluateHand(hand.cards);
+        if (total > 21) {
+          hand.status = 'bust';
+          hand.resultLabel = 'Te pasaste';
+          hand.resultClass = 'res-lose';
+          advanceTurn(false, 'lose');
+        } else if (total === 21) {
+          hand.status = 'stand';
+          advanceTurn(false, 'card');
+        } else {
+          syncState('card');
+        }
+      } else if (action === 'STAND') {
+        hand.status = 'stand';
+        advanceTurn(false);
+      } else if (action === 'DOUBLE') {
+        if (hand.cards.length !== 2 || seat.balance < hand.bet || hand.isSplitAce) return;
+        seat.balance -= hand.bet;
+        hand.bet *= 2;
+        hand.cards.push(drawCard(false));
+        const { total } = evaluateHand(hand.cards);
+        if (total > 21) {
+          hand.status = 'bust';
+          hand.resultLabel = 'Te pasaste';
+          hand.resultClass = 'res-lose';
+          advanceTurn(false, 'lose');
+        } else {
+          hand.status = 'stand';
+          advanceTurn(false, 'card');
+        }
+      } else if (action === 'SPLIT') {
+        if (hand.cards.length !== 2 || seat.balance < hand.bet || seat.hands.length >= 4) return;
+        const c1 = hand.cards[0];
+        const c2 = hand.cards[1];
+        if (getCardNumericValue(c1.rank) !== getCardNumericValue(c2.rank)) return;
+
+        seat.balance -= hand.bet;
+        const splittingAces = c1.rank === 'A';
+
+        const h1 = {
+          cards: [c1, drawCard(false)],
+          bet: hand.bet,
+          isSplit: true,
+          isSplitAce: splittingAces,
+          status: splittingAces ? 'stand' : 'playing',
+          resultLabel: '',
+          resultClass: ''
+        };
+        const h2 = {
+          cards: [c2, drawCard(false)],
+          bet: hand.bet,
+          isSplit: true,
+          isSplitAce: splittingAces,
+          status: splittingAces ? 'stand' : 'playing',
+          resultLabel: '',
+          resultClass: ''
+        };
+
+        seat.hands.splice(gameState.activeHandIdx, 1, h1, h2);
+
+        if (splittingAces) {
+          advanceTurn(false, 'card');
+        } else if (evaluateHand(h1.cards).total === 21) {
+          h1.status = 'stand';
+          advanceTurn(false, 'card');
+        } else {
+          syncState('card');
+        }
+      } else if (action === 'SURRENDER') {
+        if (seat.hands.length !== 1 || hand.cards.length !== 2 || hand.isSplit) return;
+        const refund = hand.bet / 2;
+        seat.balance += refund;
+        hand.status = 'surrender';
+        hand.resultLabel = 'Rendido';
+        hand.resultClass = 'res-push';
+        advanceTurn(false, 'chip');
+      }
+    }
+
+    function advanceTurn(fromStart = false, sound = null) {
+      while (gameState.activeSeatIdx < gameState.seats.length) {
+        const seat = gameState.seats[gameState.activeSeatIdx];
+        while (gameState.activeHandIdx < seat.hands.length) {
+          const hand = seat.hands[gameState.activeHandIdx];
+          if (hand.status === 'playing') {
+            if (evaluateHand(hand.cards).total === 21) {
+              hand.status = 'stand';
+              gameState.activeHandIdx++;
+              continue;
+            }
+            const handSuffix = seat.hands.length > 1 ? ` (Mano ${gameState.activeHandIdx + 1})` : '';
+            gameState.statusMessage = `Turno de ${seat.name}${handSuffix}`;
+            syncState(sound);
+            return;
+          }
+          gameState.activeHandIdx++;
+        }
+        gameState.activeSeatIdx++;
+        gameState.activeHandIdx = 0;
+      }
+
+      // Todos los jugadores terminaron -> Turno del Crupier
+      startDealerTurn();
+    }
+
+    function startDealerTurn() {
+      gameState.phase = 'DEALER_TURN';
+      gameState.dealerHand.forEach(c => c.hidden = false);
+      gameState.statusMessage = 'Turno del crupier...';
+      syncState('card');
+
+      const anyLiveHand = gameState.seats.some(s => s.hands.some(h => h.status === 'stand'));
+      if (!anyLiveHand) {
+        setTimeout(finalizeRound, 500);
+        return;
+      }
+
+      const stepDealer = () => {
+        const { total } = evaluateHand(gameState.dealerHand);
+        if (total < 17) {
+          gameState.dealerHand.push(drawCard(false));
+          syncState('card');
+          setTimeout(stepDealer, 600);
+        } else {
+          finalizeRound();
+        }
+      };
+
+      setTimeout(stepDealer, 600);
+    }
+
+    function finalizeRound() {
+      const dealerTotal = evaluateHand(gameState.dealerHand).total;
+      const dealerBusted = dealerTotal > 21;
+      let anyWin = false;
+
+      gameState.seats.forEach(seat => {
+        seat.hands.forEach(hand => {
+          if (['bust', 'surrender', 'blackjack'].includes(hand.status)) {
+            if (hand.status === 'blackjack') anyWin = true;
+            return;
+          }
+
+          const playerTotal = evaluateHand(hand.cards).total;
+          if (dealerBusted || playerTotal > dealerTotal) {
+            seat.balance += hand.bet * 2;
+            hand.status = 'win';
+            hand.resultLabel = dealerBusted ? 'Gana (Crupier +21)' : 'Gana';
+            hand.resultClass = 'res-win';
+            anyWin = true;
+          } else if (playerTotal === dealerTotal) {
+            seat.balance += hand.bet;
+            hand.status = 'push';
+            hand.resultLabel = 'Empate (Push)';
+            hand.resultClass = 'res-push';
+          } else {
+            hand.status = 'lose';
+            hand.resultLabel = 'Pierde';
+            hand.resultClass = 'res-lose';
+          }
+        });
+
+        seat.currentBet = 0;
+        seat.betReady = false;
+      });
+
+      gameState.phase = 'ROUND_OVER';
+      gameState.statusMessage = dealerBusted
+        ? `¡El crupier se pasó con ${dealerTotal}! Ronda finalizada.`
+        : `Crupier cierra con ${dealerTotal}. Ronda finalizada.`;
+
+      syncState(anyWin ? 'win' : 'lose');
+    }
+
+    // Siguiente ciclo de apuestas (Líder)
+    document.getElementById('hostNewRoundBtn').addEventListener('click', () => {
+      if (netMode !== 'HOST' && netMode !== 'SOLO') return;
+      gameState.phase = 'BETTING';
+      gameState.dealerHand = [];
+      gameState.seats.forEach(s => {
+        s.hands = [];
+        s.currentBet = 0;
+        s.betReady = false;
+        s.insuranceBet = 0;
+      });
+
+      if (hostShoe.length < RESHUFFLE_THRESHOLD) {
+        buildAndShuffleShoe();
+        gameState.statusMessage = 'Zapato barajado de nuevo. Coloquen sus apuestas.';
+      } else {
+        gameState.statusMessage = 'Nueva ronda: seleccionen sus fichas para apostar.';
+      }
+      syncState('chip');
+    });
+
+    // Fail-safe del líder para saltar a un invitado ausente
+    document.getElementById('hostSkipTurnBtn').addEventListener('click', () => {
+      if (netMode !== 'HOST' || gameState.phase !== 'PLAYER_TURN') return;
+      const seat = gameState.seats[gameState.activeSeatIdx];
+      if (seat && seat.hands[gameState.activeHandIdx]) {
+        seat.hands[gameState.activeHandIdx].status = 'stand';
+        advanceTurn(false);
+      }
+    });
+
+    // ==========================================
+    // RENDERIZADO DE LA INTERFAZ DE MESA Y LOBBY
+    // ==========================================
     function createCardElement(card) {
       const div = document.createElement('div');
       if (card.hidden) {
@@ -778,559 +1843,245 @@
       return div;
     }
 
-    function renderTable() {
-      updateTopStats();
+    function renderAll() {
+      const isHostOrSolo = (netMode === 'HOST' || netMode === 'SOLO');
+      const me = gameState.seats.find(s => s.id === mySeatId);
 
-      // Renderizar Crupier
-      elDealerCards.innerHTML = '';
-      dealerHand.forEach(c => elDealerCards.appendChild(createCardElement(c)));
-      const dealerEval = evaluateHand(dealerHand);
-      elDealerScore.textContent = dealerHand.length === 0
-        ? '0'
-        : (dealerEval.isSoft && dealerEval.total < 21 ? `${dealerEval.total - 10}/${dealerEval.total}` : dealerEval.total);
-
-      // Renderizar Manos del Jugador
-      elPlayerHands.innerHTML = '';
-      playerHands.forEach((hand, idx) => {
-        const handBox = document.createElement('div');
-        handBox.className = 'hand-box';
-        if (phase === 'PLAYER_TURN' && idx === activeHandIndex) {
-          handBox.classList.add('active-hand');
-        }
-
-        const evalRes = evaluateHand(hand.cards);
-        const scoreLabel = (evalRes.isSoft && evalRes.total < 21 && hand.status === 'playing')
-          ? `${evalRes.total - 10}/${evalRes.total}`
-          : evalRes.total;
-
-        const meta = document.createElement('div');
-        meta.className = 'hand-meta';
-        meta.innerHTML = `
-          <span class="score-badge">${scoreLabel}</span>
-          <span class="hand-bet-tag">$${hand.bet}</span>
-        `;
-
-        if (hand.resultLabel) {
-          const resBadge = document.createElement('span');
-          resBadge.className = `hand-result-tag ${hand.resultClass}`;
-          resBadge.textContent = hand.resultLabel;
-          meta.appendChild(resBadge);
-        }
-
-        const cardsRow = document.createElement('div');
-        cardsRow.className = 'cards-row';
-        hand.cards.forEach(c => cardsRow.appendChild(createCardElement(c)));
-
-        handBox.appendChild(meta);
-        handBox.appendChild(cardsRow);
-        elPlayerHands.appendChild(handBox);
-      });
-
-      updateControlsVisibility();
-    }
-
-    function updateControlsVisibility() {
-      elBettingControls.classList.toggle('hidden', phase !== 'BETTING');
-      elBettingActions.classList.toggle('hidden', phase !== 'BETTING');
-      elInsuranceActions.classList.toggle('hidden', phase !== 'INSURANCE');
-      elPlayActions.classList.toggle('hidden', phase !== 'PLAYER_TURN');
-      elRoundOverActions.classList.toggle('hidden', phase !== 'ROUND_OVER');
-
-      if (phase === 'BETTING') {
-        document.querySelectorAll('.chip').forEach(btn => {
-          const val = parseInt(btn.dataset.val, 10);
-          btn.disabled = val > balance;
+      // Actualizar Lobby si sigue abierto
+      if (gameState.phase === 'LOBBY' && netMode !== 'NONE') {
+        const listEl = document.getElementById('lobbyPlayersList');
+        listEl.innerHTML = '';
+        gameState.seats.forEach((s, idx) => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span>${s.isHost ? '👑' : '🎲'} ${s.name} ${s.id === mySeatId ? '(Tú)' : ''}</span>
+            <span style="color: var(--gold-light); font-size: 0.85rem;">Asiento ${idx + 1}</span>
+          `;
+          listEl.appendChild(li);
         });
-        document.getElementById('clearBetBtn').disabled = currentBet === 0;
-        document.getElementById('dealBtn').disabled = currentBet === 0;
-        document.getElementById('rebetBtn').disabled = !(lastBet > 0 && lastBet <= balance && currentBet === 0);
-
-        const reloadBtn = document.getElementById('reloadBtn');
-        reloadBtn.classList.toggle('hidden', !(balance === 0 && currentBet === 0));
       }
 
-      if (phase === 'PLAYER_TURN') {
-        const hand = playerHands[activeHandIndex];
-        const canDouble = hand.cards.length === 2 && balance >= hand.bet && !hand.isSplitAce;
+      // Barra superior
+      const roomPill = document.getElementById('roomPill');
+      if (netMode === 'HOST' || netMode === 'GUEST') {
+        roomPill.classList.remove('hidden');
+        document.getElementById('roomCodeBadge').textContent = `SALA: ${gameState.roomCode}`;
+        document.getElementById('playerCountBadge').textContent = `${gameState.seats.length}/${MAX_PLAYERS}`;
+      } else {
+        roomPill.classList.add('hidden');
+      }
+
+      document.getElementById('balanceDisplay').textContent = me ? formatMoney(me.balance) : formatMoney(localSavedBalance);
+      const myTotalBet = me
+        ? (gameState.phase === 'BETTING'
+            ? me.currentBet
+            : me.hands.reduce((acc, h) => acc + h.bet, 0) + me.insuranceBet)
+        : 0;
+      document.getElementById('betDisplay').textContent = formatMoney(myTotalBet);
+      document.getElementById('shoeDisplay').textContent = gameState.shoeCount;
+      document.getElementById('statusMessage').textContent = gameState.statusMessage;
+
+      // Renderizar Crupier
+      const dealerCardsEl = document.getElementById('dealerCards');
+      dealerCardsEl.innerHTML = '';
+      gameState.dealerHand.forEach(c => dealerCardsEl.appendChild(createCardElement(c)));
+      const dEval = evaluateHand(gameState.dealerHand);
+      document.getElementById('dealerScore').textContent = gameState.dealerHand.length === 0
+        ? '0'
+        : (dEval.isSoft && dEval.total < 21 ? `${dEval.total - 10}/${dEval.total}` : dEval.total);
+
+      // Renderizar Asientos (1 a 5)
+      const seatsGrid = document.getElementById('seatsGrid');
+      seatsGrid.innerHTML = '';
+
+      gameState.seats.forEach((seat, sIdx) => {
+        const cardBox = document.createElement('div');
+        cardBox.className = 'seat-card';
+        if (seat.id === mySeatId) cardBox.classList.add('is-me');
+        if (gameState.phase === 'PLAYER_TURN' && gameState.activeSeatIdx === sIdx) {
+          cardBox.classList.add('active-turn');
+        }
+        if (gameState.phase !== 'BETTING' && gameState.phase !== 'LOBBY' && seat.hands.length === 0) {
+          cardBox.classList.add('sitting-out');
+        }
+
+        // Cabecera del asiento
+        const header = document.createElement('div');
+        header.className = 'seat-header';
+        header.innerHTML = `
+          <span class="seat-name">${seat.isHost ? '👑 ' : ''}${seat.name}${seat.id === mySeatId ? ' (Tú)' : ''}</span>
+          <span class="seat-balance">${formatMoney(seat.balance)}</span>
+        `;
+        cardBox.appendChild(header);
+
+        // Contenido central del asiento según fase
+        const handsWrap = document.createElement('div');
+        handsWrap.className = 'seat-hands-wrap';
+
+        if (gameState.phase === 'BETTING' || gameState.phase === 'LOBBY') {
+          const meta = document.createElement('div');
+          meta.className = 'hand-meta';
+          if (seat.currentBet > 0) {
+            meta.innerHTML = `
+              <span class="hand-bet-tag">Apuesta: ${formatMoney(seat.currentBet)}</span>
+              ${seat.betReady ? '<span class="hand-result-tag res-ready">Listo ✓</span>' : ''}
+            `;
+          } else {
+            meta.innerHTML = `<span style="color:#adb5bd; font-size:0.82rem;">Sin apuesta</span>`;
+          }
+          handsWrap.appendChild(meta);
+        } else if (seat.hands.length === 0) {
+          handsWrap.innerHTML = `<span style="color:#adb5bd; font-size:0.82rem;">Observando ronda</span>`;
+        } else {
+          seat.hands.forEach((hand, hIdx) => {
+            const sub = document.createElement('div');
+            sub.className = 'sub-hand';
+            if (gameState.phase === 'PLAYER_TURN' && gameState.activeSeatIdx === sIdx && gameState.activeHandIdx === hIdx) {
+              sub.classList.add('active-subhand');
+            }
+
+            const hEval = evaluateHand(hand.cards);
+            const scoreStr = (hEval.isSoft && hEval.total < 21 && hand.status === 'playing')
+              ? `${hEval.total - 10}/${hEval.total}`
+              : hEval.total;
+
+            const meta = document.createElement('div');
+            meta.className = 'hand-meta';
+            meta.innerHTML = `
+              <span class="score-badge">${scoreStr}</span>
+              <span class="hand-bet-tag">${formatMoney(hand.bet)}</span>
+            `;
+            if (hand.resultLabel) {
+              meta.innerHTML += `<span class="hand-result-tag ${hand.resultClass}">${hand.resultLabel}</span>`;
+            }
+
+            const cRow = document.createElement('div');
+            cRow.className = 'cards-row';
+            hand.cards.forEach(c => cRow.appendChild(createCardElement(c)));
+
+            sub.appendChild(meta);
+            sub.appendChild(cRow);
+            handsWrap.appendChild(sub);
+          });
+        }
+
+        cardBox.appendChild(handsWrap);
+        seatsGrid.appendChild(cardBox);
+      });
+
+      // Visibilidad de paneles inferiores
+      const bettingControls = document.getElementById('bettingControls');
+      const bettingActions = document.getElementById('bettingActions');
+      const insuranceActions = document.getElementById('insuranceActions');
+      const playActions = document.getElementById('playActions');
+      const otherTurnBar = document.getElementById('otherTurnBar');
+      const roundOverActions = document.getElementById('roundOverActions');
+
+      bettingControls.classList.toggle('hidden', gameState.phase !== 'BETTING');
+      bettingActions.classList.toggle('hidden', gameState.phase !== 'BETTING');
+      insuranceActions.classList.toggle('hidden', gameState.phase !== 'INSURANCE');
+      roundOverActions.classList.toggle('hidden', gameState.phase !== 'ROUND_OVER');
+
+      const isMyTurn = (
+        gameState.phase === 'PLAYER_TURN' &&
+        gameState.seats[gameState.activeSeatIdx] &&
+        gameState.seats[gameState.activeSeatIdx].id === mySeatId
+      );
+
+      playActions.classList.toggle('hidden', !isMyTurn);
+      otherTurnBar.classList.toggle('hidden', !(gameState.phase === 'PLAYER_TURN' && !isMyTurn));
+
+      // Detalles controles de APUESTA
+      if (gameState.phase === 'BETTING' && me) {
+        document.querySelectorAll('.chip').forEach(btn => {
+          btn.disabled = parseInt(btn.dataset.val, 10) > me.balance;
+        });
+        document.getElementById('clearBetBtn').disabled = me.currentBet === 0;
+        document.getElementById('rebetBtn').disabled = !(me.currentBet === 0 && me.lastBet > 0 && me.balance >= me.lastBet);
+
+        const readyBtn = document.getElementById('readyBetBtn');
+        readyBtn.classList.toggle('hidden', netMode === 'SOLO');
+        readyBtn.disabled = me.currentBet === 0;
+        readyBtn.textContent = me.betReady ? '✓ Listo' : 'Listo';
+
+        const hostDealBtn = document.getElementById('hostDealBtn');
+        hostDealBtn.classList.toggle('hidden', !isHostOrSolo);
+        const anyoneBet = gameState.seats.some(s => s.currentBet > 0);
+        hostDealBtn.disabled = !anyoneBet;
+
+        const reloadBtn = document.getElementById('reloadBtn');
+        reloadBtn.classList.toggle('hidden', !(me.balance === 0 && me.currentBet === 0));
+      }
+
+      // Detalles controles de SEGURO
+      if (gameState.phase === 'INSURANCE' && me) {
+        const needsDecision = !me.insuranceDecided && me.currentBet > 0;
+        const takeBtn = document.getElementById('takeInsuranceBtn');
+        const decBtn = document.getElementById('declineInsuranceBtn');
+        const waitNote = document.getElementById('insuranceWaitNote');
+
+        takeBtn.classList.toggle('hidden', !needsDecision);
+        decBtn.classList.toggle('hidden', !needsDecision);
+        waitNote.classList.toggle('hidden', needsDecision);
+
+        if (needsDecision) {
+          const halfBet = Math.floor(me.currentBet / 2);
+          takeBtn.textContent = `Tomar Seguro (${formatMoney(halfBet)})`;
+        }
+      }
+
+      // Detalles controles de TURNO ACTIVO
+      if (isMyTurn && me) {
+        const hand = me.hands[gameState.activeHandIdx];
+        const canDouble = hand.cards.length === 2 && me.balance >= hand.bet && !hand.isSplitAce;
         const canSplit = hand.cards.length === 2 &&
-                         playerHands.length < 4 &&
-                         balance >= hand.bet &&
+                         me.hands.length < 4 &&
+                         me.balance >= hand.bet &&
                          getCardNumericValue(hand.cards[0].rank) === getCardNumericValue(hand.cards[1].rank);
-        const canSurrender = playerHands.length === 1 && hand.cards.length === 2 && !hand.isSplit;
+        const canSurrender = me.hands.length === 1 && hand.cards.length === 2 && !hand.isSplit;
 
         document.getElementById('doubleBtn').disabled = !canDouble;
         document.getElementById('splitBtn').disabled = !canSplit;
         document.getElementById('surrenderBtn').disabled = !canSurrender;
+      } else if (gameState.phase === 'PLAYER_TURN') {
+        const activeSeat = gameState.seats[gameState.activeSeatIdx];
+        document.getElementById('otherTurnNote').textContent = activeSeat
+          ? `Esperando jugada de ${activeSeat.name}...`
+          : 'Esperando jugada...';
+        document.getElementById('hostSkipTurnBtn').classList.toggle('hidden', netMode !== 'HOST');
       }
 
-      if (phase === 'ROUND_OVER') {
-        const quickRebet = document.getElementById('quickRebetBtn');
-        quickRebet.disabled = !(lastBet > 0 && balance >= lastBet);
+      // Detalles controles de FIN DE RONDA
+      if (gameState.phase === 'ROUND_OVER') {
+        document.getElementById('hostNewRoundBtn').classList.toggle('hidden', !isHostOrSolo);
+        document.getElementById('guestRoundWaitNote').classList.toggle('hidden', isHostOrSolo);
       }
     }
 
     // ==========================================
-    // CICLO DE APUESTAS
+    // LISTENERS DE BOTONES DE ACCIÓN DEL JUGADOR
     // ==========================================
     document.querySelectorAll('.chip').forEach(chip => {
       chip.addEventListener('click', () => {
-        if (phase !== 'BETTING') return;
-        const val = parseInt(chip.dataset.val, 10);
-        if (balance >= val) {
-          balance -= val;
-          currentBet += val;
-          AudioFX.chip();
-          saveBalance();
-          elStatus.textContent = `Apuesta actual: $${currentBet}. Pulsa REPARTIR para comenzar.`;
-          renderTable();
-        }
+        sendIntentToHost({ type: 'BET_ADD', amount: parseInt(chip.dataset.val, 10) });
       });
     });
 
-    document.getElementById('clearBetBtn').addEventListener('click', () => {
-      if (phase !== 'BETTING' || currentBet === 0) return;
-      balance += currentBet;
-      currentBet = 0;
-      AudioFX.chip();
-      saveBalance();
-      elStatus.textContent = 'Apuesta borrada. Coloca tus fichas en la mesa.';
-      renderTable();
-    });
+    document.getElementById('clearBetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_CLEAR' }));
+    document.getElementById('rebetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_REBET' }));
+    document.getElementById('readyBetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_READY' }));
+    document.getElementById('reloadBtn').addEventListener('click', () => sendIntentToHost({ type: 'RELOAD_BALANCE' }));
 
-    document.getElementById('rebetBtn').addEventListener('click', () => {
-      if (phase !== 'BETTING' || lastBet <= 0 || balance < lastBet) return;
-      balance -= lastBet;
-      currentBet = lastBet;
-      AudioFX.chip();
-      saveBalance();
-      elStatus.textContent = `Apuesta repetida: $${currentBet}. Pulsa REPARTIR.`;
-      renderTable();
-    });
+    document.getElementById('takeInsuranceBtn').addEventListener('click', () => sendIntentToHost({ type: 'INSURANCE', take: true }));
+    document.getElementById('declineInsuranceBtn').addEventListener('click', () => sendIntentToHost({ type: 'INSURANCE', take: false }));
 
-    document.getElementById('reloadBtn').addEventListener('click', () => {
-      balance = 1000;
-      saveBalance();
-      AudioFX.win();
-      elStatus.textContent = 'Saldo recargado con $1,000. ¡Buena suerte!';
-      renderTable();
-    });
+    document.getElementById('hitBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'HIT' }));
+    document.getElementById('standBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'STAND' }));
+    document.getElementById('doubleBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'DOUBLE' }));
+    document.getElementById('splitBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'SPLIT' }));
+    document.getElementById('surrenderBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'SURRENDER' }));
 
-    // ==========================================
-    // INICIO DE RONDA Y VERIFICACIÓN DE BLACKJACK
-    // ==========================================
-    document.getElementById('dealBtn').addEventListener('click', startRound);
-
-    function startRound() {
-      if (currentBet <= 0) return;
-      if (shoe.length < RESHUFFLE_THRESHOLD) {
-        buildAndShuffleShoe();
-      }
-
-      lastBet = currentBet;
-      insuranceBet = 0;
-      dealerHand = [];
-      playerHands = [{
-        cards: [],
-        bet: currentBet,
-        isSplit: false,
-        isSplitAce: false,
-        status: 'playing',
-        resultLabel: '',
-        resultClass: ''
-      }];
-      activeHandIndex = 0;
-
-      // Reparto inicial alternado oficial
-      playerHands[0].cards.push(drawCard(false));
-      dealerHand.push(drawCard(false));
-      playerHands[0].cards.push(drawCard(false));
-      dealerHand.push(drawCard(true)); // Carta tapada (Hole card)
-
-      const dealerUpRank = dealerHand[0].rank;
-      const halfBet = Math.floor(currentBet / 2);
-
-      // Si el crupier muestra un As, ofrecer Seguro (si el jugador tiene saldo suficiente)
-      if (dealerUpRank === 'A' && balance >= halfBet && halfBet > 0) {
-        phase = 'INSURANCE';
-        document.getElementById('takeInsuranceBtn').textContent = `Tomar Seguro ($${halfBet})`;
-        elStatus.textContent = 'El crupier muestra un As. ¿Deseas asegurar tu mano?';
-        renderTable();
-        return;
-      }
-
-      checkInitialBlackjacks();
-    }
-
-    // ==========================================
-    // LÓGICA DE SEGURO (INSURANCE)
-    // ==========================================
-    document.getElementById('takeInsuranceBtn').addEventListener('click', () => {
-      const halfBet = Math.floor(currentBet / 2);
-      if (balance < halfBet) return;
-      balance -= halfBet;
-      insuranceBet = halfBet;
-      saveBalance();
-      AudioFX.chip();
-      resolveInsurancePhase();
-    });
-
-    document.getElementById('declineInsuranceBtn').addEventListener('click', () => {
-      insuranceBet = 0;
-      resolveInsurancePhase();
-    });
-
-    function resolveInsurancePhase() {
-      // Revelar temporalmente para comprobar si el crupier tiene Blackjack
-      const holeCard = dealerHand[1];
-      const dealerTotal = getCardNumericValue(dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
-
-      if (dealerTotal === 21) {
-        holeCard.hidden = false;
-        let msg = '¡El crupier tiene Blackjack! ';
-        if (insuranceBet > 0) {
-          const insPayout = insuranceBet * 3; // Devuelve seguro + 2:1
-          balance += insPayout;
-          msg += `Ganas el seguro (+$${insuranceBet * 2}). `;
-        }
-
-        const playerHasBJ = isNaturalBlackjack(playerHands[0]);
-        if (playerHasBJ) {
-          balance += playerHands[0].bet;
-          playerHands[0].resultLabel = 'Empate (Push)';
-          playerHands[0].resultClass = 'res-push';
-          msg += 'Ambos tienen Blackjack: Empate.';
-        } else {
-          playerHands[0].resultLabel = 'Pierde';
-          playerHands[0].resultClass = 'res-lose';
-          AudioFX.lose();
-        }
-
-        saveBalance();
-        phase = 'ROUND_OVER';
-        currentBet = 0;
-        elStatus.textContent = msg;
-        renderTable();
-      } else {
-        if (insuranceBet > 0) {
-          elStatus.textContent = 'El crupier no tiene Blackjack. Pierdes el seguro; continúa tu turno.';
-        } else {
-          elStatus.textContent = 'El crupier no tiene Blackjack. Tu turno.';
-        }
-        checkInitialBlackjacks(true);
-      }
-    }
-
-    function checkInitialBlackjacks(skipDealerPeek = false) {
-      const holeCard = dealerHand[1];
-      const dealerTotal = getCardNumericValue(dealerHand[0].rank) + getCardNumericValue(holeCard.rank);
-      const playerHasBJ = isNaturalBlackjack(playerHands[0]);
-
-      // Peek si el crupier muestra carta de valor 10 (o As sin seguro disponible)
-      if (!skipDealerPeek && dealerTotal === 21) {
-        holeCard.hidden = false;
-        if (playerHasBJ) {
-          balance += playerHands[0].bet;
-          playerHands[0].resultLabel = 'Empate (Push)';
-          playerHands[0].resultClass = 'res-push';
-          elStatus.textContent = '¡Doble Blackjack! Empate, recuperas tu apuesta.';
-        } else {
-          playerHands[0].resultLabel = 'Pierde';
-          playerHands[0].resultClass = 'res-lose';
-          elStatus.textContent = '¡El crupier tiene Blackjack natural!';
-          AudioFX.lose();
-        }
-        saveBalance();
-        phase = 'ROUND_OVER';
-        currentBet = 0;
-        renderTable();
-        return;
-      }
-
-      // Si solo el jugador tiene Blackjack natural -> Pago 3:2 inmediato
-      if (playerHasBJ) {
-        holeCard.hidden = false;
-        const winAmount = playerHands[0].bet + (playerHands[0].bet * 1.5);
-        balance += winAmount;
-        playerHands[0].resultLabel = 'Blackjack 3:2';
-        playerHands[0].resultClass = 'res-bj';
-        saveBalance();
-        AudioFX.win();
-        phase = 'ROUND_OVER';
-        currentBet = 0;
-        elStatus.textContent = `¡BLACKJACK NATURAL! Ganas $${(playerHands[0].bet * 1.5).toLocaleString()}.`;
-        renderTable();
-        return;
-      }
-
-      phase = 'PLAYER_TURN';
-      elStatus.textContent = 'Tu turno: elige una acción.';
-      renderTable();
-    }
-
-    // ==========================================
-    // ACCIONES DEL JUGADOR
-    // ==========================================
-    document.getElementById('hitBtn').addEventListener('click', () => {
-      if (phase !== 'PLAYER_TURN') return;
-      const hand = playerHands[activeHandIndex];
-      hand.cards.push(drawCard(false));
-      const { total } = evaluateHand(hand.cards);
-
-      if (total > 21) {
-        hand.status = 'bust';
-        hand.resultLabel = 'Te pasaste';
-        hand.resultClass = 'res-lose';
-        AudioFX.lose();
-        advanceToNextHand();
-      } else if (total === 21) {
-        hand.status = 'stand';
-        advanceToNextHand();
-      } else {
-        renderTable();
-      }
-    });
-
-    document.getElementById('standBtn').addEventListener('click', () => {
-      if (phase !== 'PLAYER_TURN') return;
-      playerHands[activeHandIndex].status = 'stand';
-      advanceToNextHand();
-    });
-
-    document.getElementById('doubleBtn').addEventListener('click', () => {
-      if (phase !== 'PLAYER_TURN') return;
-      const hand = playerHands[activeHandIndex];
-      if (hand.cards.length !== 2 || balance < hand.bet || hand.isSplitAce) return;
-
-      balance -= hand.bet;
-      hand.bet *= 2;
-      saveBalance();
-      AudioFX.chip();
-
-      hand.cards.push(drawCard(false));
-      const { total } = evaluateHand(hand.cards);
-
-      if (total > 21) {
-        hand.status = 'bust';
-        hand.resultLabel = 'Te pasaste';
-        hand.resultClass = 'res-lose';
-        AudioFX.lose();
-      } else {
-        hand.status = 'stand';
-      }
-      advanceToNextHand();
-    });
-
-    document.getElementById('splitBtn').addEventListener('click', () => {
-      if (phase !== 'PLAYER_TURN') return;
-      const hand = playerHands[activeHandIndex];
-      if (hand.cards.length !== 2 || balance < hand.bet || playerHands.length >= 4) return;
-
-      const c1 = hand.cards[0];
-      const c2 = hand.cards[1];
-      if (getCardNumericValue(c1.rank) !== getCardNumericValue(c2.rank)) return;
-
-      balance -= hand.bet;
-      saveBalance();
-      AudioFX.chip();
-
-      const splittingAces = c1.rank === 'A';
-
-      const hand1 = {
-        cards: [c1, drawCard(false)],
-        bet: hand.bet,
-        isSplit: true,
-        isSplitAce: splittingAces,
-        status: splittingAces ? 'stand' : 'playing',
-        resultLabel: '',
-        resultClass: ''
-      };
-
-      const hand2 = {
-        cards: [c2, drawCard(false)],
-        bet: hand.bet,
-        isSplit: true,
-        isSplitAce: splittingAces,
-        status: splittingAces ? 'stand' : 'playing',
-        resultLabel: '',
-        resultClass: ''
-      };
-
-      playerHands.splice(activeHandIndex, 1, hand1, hand2);
-
-      // Regla oficial: al dividir Ases solo se reparte 1 carta por mano y se planta automáticamente
-      if (splittingAces) {
-        elStatus.textContent = 'Ases divididos: 1 carta por mano. Turno del crupier.';
-        renderTable();
-        setTimeout(startDealerTurn, 650);
-      } else {
-        // Si la primera mano dividida ya suma 21, pasar a la siguiente
-        if (evaluateHand(hand1.cards).total === 21) {
-          hand1.status = 'stand';
-          advanceToNextHand();
-        } else {
-          elStatus.textContent = `Mano dividida. Jugando Mano ${activeHandIndex + 1}.`;
-          renderTable();
-        }
-      }
-    });
-
-    document.getElementById('surrenderBtn').addEventListener('click', () => {
-      if (phase !== 'PLAYER_TURN') return;
-      const hand = playerHands[activeHandIndex];
-      if (playerHands.length !== 1 || hand.cards.length !== 2 || hand.isSplit) return;
-
-      const refund = Math.floor(hand.bet / 2);
-      balance += refund;
-      saveBalance();
-
-      hand.status = 'surrender';
-      hand.resultLabel = 'Rendido';
-      hand.resultClass = 'res-push';
-
-      phase = 'ROUND_OVER';
-      currentBet = 0;
-      elStatus.textContent = `Te has rendido. Recuperas $${refund}.`;
-      renderTable();
-    });
-
-    function advanceToNextHand() {
-      // Buscar siguiente mano pendiente de jugar
-      let nextIdx = activeHandIndex + 1;
-      while (nextIdx < playerHands.length && playerHands[nextIdx].status !== 'playing') {
-        nextIdx++;
-      }
-
-      if (nextIdx < playerHands.length) {
-        activeHandIndex = nextIdx;
-        if (evaluateHand(playerHands[activeHandIndex].cards).total === 21) {
-          playerHands[activeHandIndex].status = 'stand';
-          advanceToNextHand();
-          return;
-        }
-        elStatus.textContent = `Jugando Mano ${activeHandIndex + 1} de ${playerHands.length}.`;
-        renderTable();
-      } else {
-        startDealerTurn();
-      }
-    }
-
-    // ==========================================
-    // TURNO DEL CRUPIER Y LIQUIDACIÓN
-    // ==========================================
-    function startDealerTurn() {
-      phase = 'DEALER_TURN';
-      // Revelar carta oculta
-      dealerHand.forEach(c => c.hidden = false);
-      renderTable();
-
-      const hasLiveHands = playerHands.some(h => h.status === 'stand');
-      if (!hasLiveHands) {
-        finalizeRound();
-        return;
-      }
-
-      elStatus.textContent = 'Turno del crupier...';
-
-      const dealerStep = () => {
-        const { total } = evaluateHand(dealerHand);
-        // Crupier pide hasta 16 y se planta en todos los 17 (S17)
-        if (total < 17) {
-          dealerHand.push(drawCard(false));
-          renderTable();
-          setTimeout(dealerStep, 550);
-        } else {
-          finalizeRound();
-        }
-      };
-
-      setTimeout(dealerStep, 550);
-    }
-
-    function finalizeRound() {
-      const dealerTotal = evaluateHand(dealerHand).total;
-      const dealerBusted = dealerTotal > 21;
-      let netWins = 0;
-      let anyWin = false;
-
-      playerHands.forEach(hand => {
-        if (hand.status === 'bust' || hand.status === 'surrender') {
-          return;
-        }
-
-        const playerTotal = evaluateHand(hand.cards).total;
-
-        if (dealerBusted || playerTotal > dealerTotal) {
-          balance += hand.bet * 2;
-          netWins += hand.bet;
-          anyWin = true;
-          hand.resultLabel = dealerBusted ? 'Gana (Crupier se pasa)' : 'Gana';
-          hand.resultClass = 'res-win';
-        } else if (playerTotal === dealerTotal) {
-          balance += hand.bet;
-          hand.resultLabel = 'Empate (Push)';
-          hand.resultClass = 'res-push';
-        } else {
-          netWins -= hand.bet;
-          hand.resultLabel = 'Pierde';
-          hand.resultClass = 'res-lose';
-        }
-      });
-
-      saveBalance();
-      phase = 'ROUND_OVER';
-      currentBet = 0;
-
-      if (anyWin) {
-        AudioFX.win();
-        elStatus.textContent = dealerBusted
-          ? `¡El crupier se pasó con ${dealerTotal}! Has ganado la ronda.`
-          : `¡Ronda finalizada! Has vencido al crupier (${dealerTotal}).`;
-      } else if (playerHands.some(h => h.resultClass === 'res-push')) {
-        elStatus.textContent = `Empate con el crupier (${dealerTotal}). Recuperas tu apuesta.`;
-      } else {
-        AudioFX.lose();
-        elStatus.textContent = dealerBusted
-          ? 'Te pasaste de 21. La banca gana.'
-          : `La banca gana con ${dealerTotal}.`;
-      }
-
-      renderTable();
-    }
-
-    // ==========================================
-    // TRANSICIÓN AL SIGUIENTE CICLO
-    // ==========================================
-    document.getElementById('newRoundBtn').addEventListener('click', resetForNewBettingCycle);
-
-    document.getElementById('quickRebetBtn').addEventListener('click', () => {
-      if (lastBet <= 0 || balance < lastBet) return;
-      resetForNewBettingCycle();
-      balance -= lastBet;
-      currentBet = lastBet;
-      saveBalance();
-      startRound();
-    });
-
-    function resetForNewBettingCycle() {
-      phase = 'BETTING';
-      currentBet = 0;
-      insuranceBet = 0;
-      dealerHand = [];
-      playerHands = [];
-      activeHandIndex = 0;
-
-      if (shoe.length < RESHUFFLE_THRESHOLD) {
-        buildAndShuffleShoe();
-        elStatus.textContent = 'Zapato barajado de nuevo. Realiza tu próxima apuesta.';
-      } else {
-        elStatus.textContent = 'Nueva ronda: selecciona tus fichas para apostar.';
-      }
-      renderTable();
-    }
-
-    // ==========================================
-    // CONTROLES DE UI ADICIONALES (SONIDO Y REGLAS)
-    // ==========================================
+    // Controles de UI (Sonido y Reglas)
     document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
       const on = AudioFX.toggle();
       e.target.textContent = on ? '🔊 Sonido' : '🔇 Silencio';
@@ -1343,9 +2094,7 @@
       if (e.target === rulesModal) rulesModal.classList.remove('open');
     });
 
-    // Inicializar juego
-    buildAndShuffleShoe();
-    renderTable();
+    renderAll();
   </script>
 </body>
 </html>
