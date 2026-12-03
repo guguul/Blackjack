@@ -14,7 +14,7 @@
       --gold: #d4af37;
       --gold-light: #f3d46e;
       --text-light: #f8f9fa;
-      --panel-bg: rgba(10, 22, 16, 0.82);
+      --panel-bg: rgba(9, 20, 15, 0.86);
     }
 
     * {
@@ -69,8 +69,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 18px;
-      background: linear-gradient(180deg, rgba(6, 15, 11, 0.92) 0%, rgba(6, 15, 11, 0.65) 100%);
+      padding: 8px 16px;
+      background: linear-gradient(180deg, rgba(6, 15, 11, 0.94) 0%, rgba(6, 15, 11, 0.72) 100%);
       border-bottom: 1px solid rgba(212, 175, 55, 0.45);
       backdrop-filter: blur(6px);
       flex-wrap: wrap;
@@ -88,7 +88,7 @@
       font-weight: 800;
       letter-spacing: 1px;
       color: var(--gold-light);
-      font-size: 1.05rem;
+      font-size: 1.02rem;
     }
 
     .room-pill {
@@ -97,9 +97,9 @@
       gap: 6px;
       background: rgba(212, 175, 55, 0.18);
       border: 1px solid var(--gold);
-      padding: 4px 11px;
+      padding: 4px 10px;
       border-radius: 20px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--gold-light);
       cursor: pointer;
@@ -111,7 +111,7 @@
 
     .stats-bar {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -119,20 +119,20 @@
     .stat-box {
       background: rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(212, 175, 55, 0.35);
-      padding: 4px 11px;
+      padding: 3px 10px;
       border-radius: 8px;
       text-align: center;
     }
 
     .stat-label {
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       text-transform: uppercase;
       color: #adb5bd;
       letter-spacing: 0.5px;
     }
 
     .stat-value {
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 700;
       color: var(--gold-light);
     }
@@ -144,13 +144,13 @@
     }
 
     .btn-small {
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(212, 175, 55, 0.7);
       color: var(--gold-light);
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       transition: all 0.15s;
     }
@@ -160,46 +160,43 @@
       color: #111;
     }
 
-    /* Zona superior media: Estado y controles de cámara/gestos */
+    /* Zona superior media: Estado, cámara y gestos */
     .top-subbar {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      padding: 10px 18px;
+      align-items: center;
+      padding: 8px 16px;
       gap: 10px;
       flex-wrap: wrap;
     }
 
-    .cam-controls {
-      display: flex;
-      gap: 6px;
-      background: var(--panel-bg);
-      padding: 6px;
-      border-radius: 10px;
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      backdrop-filter: blur(6px);
-    }
-
     .status-banner {
-      background: rgba(8, 18, 13, 0.85);
+      background: rgba(8, 18, 13, 0.88);
       border: 1px solid var(--gold);
       color: #fff;
-      padding: 7px 20px;
+      padding: 6px 18px;
       border-radius: 24px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       text-align: center;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
       backdrop-filter: blur(6px);
-      margin: 0 auto;
     }
 
-    .quick-faces {
+    .right-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .cam-controls, .quick-faces {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       background: var(--panel-bg);
-      padding: 5px 8px;
+      padding: 4px 7px;
       border-radius: 10px;
       border: 1px solid rgba(212, 175, 55, 0.35);
       backdrop-filter: blur(6px);
@@ -209,8 +206,8 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid transparent;
       border-radius: 6px;
-      font-size: 1.1rem;
-      padding: 3px 6px;
+      font-size: 1.05rem;
+      padding: 2px 5px;
       cursor: pointer;
       transition: transform 0.15s, border-color 0.15s;
     }
@@ -224,31 +221,214 @@
       background: rgba(212, 175, 55, 0.25);
     }
 
-    /* Panel flotante de resumen de mano actual */
-    .my-hand-hud {
-      align-self: center;
-      background: rgba(8, 18, 13, 0.82);
-      border: 1px solid rgba(212, 175, 55, 0.45);
+    /* ==========================================
+       PANEL LATERAL IZQUIERDO DE CARTAS 2D
+       ========================================== */
+    .left-cards-panel {
+      position: fixed;
+      top: 104px;
+      left: 14px;
+      bottom: 128px;
+      width: 265px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(212, 175, 55, 0.5);
       border-radius: 12px;
-      padding: 6px 16px;
+      backdrop-filter: blur(8px);
       display: flex;
-      gap: 14px;
-      align-items: center;
-      font-size: 0.88rem;
-      font-weight: 700;
-      backdrop-filter: blur(6px);
-      margin-bottom: 6px;
+      flex-direction: column;
+      z-index: 15;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      transition: transform 0.25s ease;
     }
 
-    /* Pie de controles */
-    footer {
-      background: linear-gradient(0deg, rgba(6, 15, 11, 0.94) 0%, rgba(6, 15, 11, 0.72) 100%);
-      border-top: 1px solid rgba(212, 175, 55, 0.45);
-      padding: 10px 16px 14px;
+    .left-cards-panel.collapsed {
+      transform: translateX(-285px);
+    }
+
+    .left-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--gold-light);
+      text-transform: uppercase;
+    }
+
+    .left-panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .left-panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .left-panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.4);
+      border-radius: 4px;
+    }
+
+    .show-left-panel-btn {
+      position: fixed;
+      top: 108px;
+      left: 14px;
+      z-index: 14;
+      background: var(--panel-bg);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .p2d-box {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .p2d-box.is-me {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    .p2d-box.active-turn {
+      box-shadow: 0 0 12px rgba(243, 212, 110, 0.35);
+      border-color: var(--gold-light);
+    }
+
+    .p2d-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      gap: 4px;
+    }
+
+    .p2d-name {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid #fff;
+      flex-shrink: 0;
+    }
+
+    .p2d-score-pill {
+      background: #111;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      color: var(--gold-light);
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .p2d-subhand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    .p2d-subhand:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .p2d-submeta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #ced4da;
+    }
+
+    .mini-cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-card {
+      width: 34px;
+      height: 48px;
+      background: #ffffff;
+      border-radius: 5px;
+      border: 1px solid #adb5bd;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      line-height: 1.05;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .mini-card.red { color: #c92a2a; }
+    .mini-card.black { color: #1a1b1e; }
+
+    .mini-card.back {
+      background: repeating-linear-gradient(
+        45deg,
+        #8b1e1e,
+        #8b1e1e 4px,
+        #661212 4px,
+        #661212 8px
+      );
+      border: 1.5px solid #fff;
+    }
+
+    .mini-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .tag-win { background: #2b8a3e; color: #fff; }
+    .tag-lose { background: #c92a2a; color: #fff; }
+    .tag-push { background: #495057; color: #fff; }
+    .tag-bj { background: var(--gold); color: #111; }
+    .tag-ready { background: #1971c2; color: #fff; }
+
+    /* Pie de controles */
+    footer {
+      background: linear-gradient(0deg, rgba(6, 15, 11, 0.95) 0%, rgba(6, 15, 11, 0.75) 100%);
+      border-top: 1px solid rgba(212, 175, 55, 0.45);
+      padding: 9px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
       backdrop-filter: blur(6px);
     }
 
@@ -261,15 +441,15 @@
     }
 
     .chip {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       border: 4px dashed #fff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #fff;
       cursor: pointer;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 0 0 3px rgba(0, 0, 0, 0.25);
@@ -303,7 +483,7 @@
       border: none;
       border-radius: 8px;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -332,7 +512,7 @@
 
     .wait-note {
       color: var(--gold-light);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       padding: 4px 10px;
     }
@@ -375,7 +555,7 @@
       border-bottom: 1px solid rgba(212, 175, 55, 0.35);
       padding-bottom: 8px;
       text-align: center;
-      font-size: 1.25rem;
+      font-size: 1.22rem;
     }
 
     /* Personalizador de Avatar en el Lobby */
@@ -559,14 +739,19 @@
       display: none !important;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
+      .left-cards-panel {
+        width: 215px;
+        top: 125px;
+        bottom: 120px;
+      }
       .avatar-customizer {
         flex-direction: column;
       }
       .chip {
         width: 44px;
         height: 44px;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
       }
       .btn-action {
         padding: 8px 12px;
@@ -579,6 +764,16 @@
 
   <!-- Escena 3D -->
   <canvas id="canvas3d"></canvas>
+
+  <!-- Panel Izquierdo de Cartas 2D en Tiempo Real -->
+  <button class="show-left-panel-btn hidden" id="showLeftPanelBtn">🃏 Ver Cartas</button>
+  <aside class="left-cards-panel" id="leftCardsPanel">
+    <div class="left-panel-header">
+      <span>🃏 Cartas en Mesa</span>
+      <button class="btn-small" id="hideLeftPanelBtn" title="Ocultar panel">◀</button>
+    </div>
+    <div class="left-panel-scroll" id="leftCardsList"></div>
+  </aside>
 
   <!-- Interfaz HUD -->
   <div class="hud-layer">
@@ -617,79 +812,72 @@
       </header>
 
       <div class="top-subbar">
-        <div class="cam-controls hud-interactive" title="Arrastra en la pantalla para mover la cámara libremente">
-          <button class="btn-small" id="camMySeatBtn">🎥 Mi Vista</button>
-          <button class="btn-small" id="camOverviewBtn">🦅 Mesa</button>
-          <button class="btn-small" id="camDealerBtn">👔 Crupier</button>
-        </div>
-
         <div class="status-banner" id="statusMessage">
           Configura tu avatar y únete o crea una fiesta.
         </div>
 
-        <div class="quick-faces hud-interactive" title="Cambiar expresión de tu avatar en vivo">
-          <button class="face-quick-btn active" data-face="happy" title="Feliz">😄</button>
-          <button class="face-quick-btn" data-face="sad" title="Triste">😢</button>
-          <button class="face-quick-btn" data-face="angry" title="Enojado">😠</button>
-          <button class="face-quick-btn" data-face="poker" title="Poker Face">😐</button>
+        <div class="right-tools">
+          <div class="cam-controls hud-interactive" title="Arrastra en la mesa para girar la cámara libremente">
+            <button class="btn-small" id="camMySeatBtn">🎥 Mi Vista</button>
+            <button class="btn-small" id="camOverviewBtn">🦅 Mesa</button>
+            <button class="btn-small" id="camDealerBtn">👔 Crupier</button>
+          </div>
+
+          <div class="quick-faces hud-interactive" title="Cambiar expresión de tu avatar en vivo">
+            <button class="face-quick-btn active" data-face="happy" title="Feliz">😄</button>
+            <button class="face-quick-btn" data-face="sad" title="Triste">😢</button>
+            <button class="face-quick-btn" data-face="angry" title="Enojado">😠</button>
+            <button class="face-quick-btn" data-face="poker" title="Poker Face">😐</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <div style="display: flex; flex-direction: column; align-items: center;">
-      <!-- Resumen rápido de puntuación en pantalla -->
-      <div class="my-hand-hud hidden" id="scoreHudBar">
-        <span id="dealerHudScore">Crupier: 0</span>
-        <span>|</span>
-        <span id="playerHudScore" style="color: var(--gold-light);">Tu Mano: 0</span>
+    <footer class="hud-interactive">
+      <!-- Controles de Apuesta -->
+      <div id="bettingControls" class="chips-rack hidden">
+        <button class="chip chip-5" data-val="5">$5</button>
+        <button class="chip chip-25" data-val="25">$25</button>
+        <button class="chip chip-100" data-val="100">$100</button>
+        <button class="chip chip-500" data-val="500">$500</button>
       </div>
 
-      <footer class="hud-interactive">
-        <!-- Controles de Apuesta -->
-        <div id="bettingControls" class="chips-rack hidden">
-          <button class="chip chip-5" data-val="5">$5</button>
-          <button class="chip chip-25" data-val="25">$25</button>
-          <button class="chip chip-100" data-val="100">$100</button>
-          <button class="chip chip-500" data-val="500">$500</button>
-        </div>
+      <div id="bettingActions" class="actions-bar hidden">
+        <button class="btn-action btn-secondary" id="clearBetBtn">Limpiar</button>
+        <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir</button>
+        <button class="btn-action btn-split" id="readyBetBtn" disabled>Listo</button>
+        <button class="btn-action btn-deal hidden" id="hostDealBtn" disabled>▶ Repartir Mesa</button>
+        <button class="btn-action btn-hit hidden" id="reloadBtn">Recargar $1,000</button>
+      </div>
 
-        <div id="bettingActions" class="actions-bar hidden">
-          <button class="btn-action btn-secondary" id="clearBetBtn">Limpiar</button>
-          <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir</button>
-          <button class="btn-action btn-split" id="readyBetBtn" disabled>Listo</button>
-          <button class="btn-action btn-deal hidden" id="hostDealBtn" disabled>▶ Repartir Mesa</button>
-          <button class="btn-action btn-hit hidden" id="reloadBtn">Recargar $1,000</button>
-        </div>
+      <!-- Controles de Seguro -->
+      <div id="insuranceActions" class="actions-bar hidden">
+        <button class="btn-action btn-deal" id="takeInsuranceBtn">Tomar Seguro ($0)</button>
+        <button class="btn-action btn-secondary" id="declineInsuranceBtn">No, Gracias</button>
+        <span class="wait-note hidden" id="insuranceWaitNote">Esperando decisiones de seguro...</span>
+      </div>
 
-        <!-- Controles de Seguro -->
-        <div id="insuranceActions" class="actions-bar hidden">
-          <button class="btn-action btn-deal" id="takeInsuranceBtn">Tomar Seguro ($0)</button>
-          <button class="btn-action btn-secondary" id="declineInsuranceBtn">No, Gracias</button>
-          <span class="wait-note hidden" id="insuranceWaitNote">Esperando decisiones de seguro...</span>
-        </div>
+      <!-- Controles de Turno Activo -->
+      <div id="playActions" class="actions-bar hidden">
+        <button class="btn-action btn-hit" id="hitBtn">Pedir</button>
+        <button class="btn-action btn-stand" id="standBtn">Plantarse</button>
+        <button class="btn-action btn-double" id="doubleBtn">Doblar</button>
+        <button class="btn-action btn-split" id="splitBtn">Dividir</button>
+        <button class="btn-action btn-surrender" id="surrenderBtn">Rendirse</button>
+      </div>
 
-        <!-- Controles de Turno Activo -->
-        <div id="playActions" class="actions-bar hidden">
-          <button class="btn-action btn-hit" id="hitBtn">Pedir</button>
-          <button class="btn-action btn-stand" id="standBtn">Plantarse</button>
-          <button class="btn-action btn-double" id="doubleBtn">Doblar</button>
-          <button class="btn-action btn-split" id="splitBtn">Dividir</button>
-          <button class="btn-action btn-surrender" id="surrenderBtn">Rendirse</button>
-        </div>
+      <!-- Espera de turno de otro jugador -->
+      <div id="otherTurnBar" class="actions-bar hidden">
+        <span class="wait-note" id="otherTurnNote">Esperando jugada...</span>
+        <button class="btn-action btn-secondary hidden" id="hostSkipTurnBtn">Saltar Turno (AFK)</button>
+      </div>
 
-        <!-- Espera de turno de otro jugador -->
-        <div id="otherTurnBar" class="actions-bar hidden">
-          <span class="wait-note" id="otherTurnNote">Esperando jugada...</span>
-          <button class="btn-action btn-secondary hidden" id="hostSkipTurnBtn">Saltar Turno (AFK)</button>
-        </div>
-
-        <!-- Controles Fin de Ronda -->
-        <div id="roundOverActions" class="actions-bar hidden">
-          <button class="btn-action btn-deal hidden" id="hostNewRoundBtn">▶ Siguiente Ronda</button>
-          <span class="wait-note hidden" id="guestRoundWaitNote">Esperando a que el líder inicie la siguiente ronda...</span>
-        </div>
-      </footer>
-    </div>
+      <!-- Controles Fin de Ronda -->
+      <div id="roundOverActions" class="actions-bar hidden">
+        <button class="btn-action btn-deal hidden" id="hostNewRoundBtn">▶ Siguiente Ronda</button>
+        <span class="wait-note hidden" id="guestRoundWaitNote">Esperando a que el líder inicie la siguiente ronda...</span>
+      </div>
+    </footer>
   </div>
 
   <!-- MODAL DE LOBBY / PERSONALIZACIÓN DE AVATAR -->
@@ -760,7 +948,7 @@
         <p id="lobbyErrorMsg" style="color: #ff6b6b; font-size: 0.85rem; margin-top: 8px; text-align: center;"></p>
       </div>
 
-      <!-- Paso 2: Sala de espera (puedes seguir cambiando tu cara/color arriba) -->
+      <!-- Paso 2: Sala de espera -->
       <div id="lobbyWaitingView" class="hidden">
         <p style="text-align: center; font-size: 0.86rem; color: #ced4da;">
           Código de fiesta (máximo 5 jugadores):
@@ -788,7 +976,8 @@
     <div class="modal-content">
       <h2>Reglas Oficiales y Controles 3D</h2>
       <ul class="rules-list">
-        <li><strong>Cámara Libre 3D:</strong> Arrastra con el ratón o el dedo para mover la cámara, usa la rueda para acercar/alejar y mira a los demás avatares y al crupier.</li>
+        <li><strong>Cámara Libre 3D:</strong> Arrastra con el ratón o el dedo para girar alrededor de la mesa y usa la rueda para acercar o alejar.</li>
+        <li><strong>Panel Izquierdo de Cartas:</strong> Muestra tus cartas y las de todos los demás jugadores en 2D para leerlas con claridad en cualquier ángulo.</li>
         <li><strong>Multijugador (1–5):</strong> El líder de la sala inicia la mesa y lanza el reparto de cada ciclo cuando lo desee.</li>
         <li><strong>Blackjack Natural:</strong> As + carta de valor 10 en las dos primeras cartas paga <strong>3:2</strong>.</li>
         <li><strong>Crupier:</strong> Pide con 16 o menos y se planta en todos los 17 (S17).</li>
@@ -855,13 +1044,12 @@
 
       const cx = w / 2;
 
-      // Sombra suave inferior
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath();
       ctx.ellipse(cx, h - 10, 44, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Torso / Camisa del color elegido
+      // Torso / Camisa
       ctx.fillStyle = color;
       ctx.strokeStyle = '#111';
       ctx.lineWidth = 3.5;
@@ -873,7 +1061,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Cuello en V blanco
+      // Cuello blanco
       ctx.fillStyle = '#f8f9fa';
       ctx.beginPath();
       ctx.moveTo(cx - 12, h - 56);
@@ -882,7 +1070,7 @@
       ctx.closePath();
       ctx.fill();
 
-      // Cabeza (2D estilizada)
+      // Cabeza
       const headY = h - 92;
       const headR = 32;
       ctx.fillStyle = '#ffd8a8';
@@ -893,19 +1081,18 @@
       ctx.fill();
       ctx.stroke();
 
-      // Cabello / Gorra estilizada del tono del avatar
+      // Cabello
       ctx.fillStyle = '#1a1b1e';
       ctx.beginPath();
       ctx.arc(cx, headY - 6, headR + 1, Math.PI * 1.05, Math.PI * 1.95);
       ctx.fill();
 
-      // Expresiones faciales (Feliz, Triste, Enojado, Poker Face)
+      // Expresiones
       ctx.lineCap = 'round';
       ctx.strokeStyle = '#111';
       ctx.fillStyle = '#111';
 
       if (faceType === 'happy') {
-        // Cejas alegres
         ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(cx - 12, headY - 8, 6, Math.PI * 1.15, Math.PI * 1.85);
@@ -914,20 +1101,17 @@
         ctx.arc(cx + 12, headY - 8, 6, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
-        // Ojos felices
         ctx.beginPath();
         ctx.arc(cx - 12, headY - 2, 3.5, 0, Math.PI * 2);
         ctx.arc(cx + 12, headY - 2, 3.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Mejillas rosadas
         ctx.fillStyle = 'rgba(255, 107, 107, 0.45)';
         ctx.beginPath();
         ctx.arc(cx - 19, headY + 6, 5, 0, Math.PI * 2);
         ctx.arc(cx + 19, headY + 6, 5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Sonrisa amplia
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 2.6;
@@ -936,9 +1120,7 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-
       } else if (faceType === 'sad') {
-        // Cejas caídas de tristeza
         ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(cx - 18, headY - 6);
@@ -947,27 +1129,22 @@
         ctx.lineTo(cx + 7, headY - 10);
         ctx.stroke();
 
-        // Ojos llorosos
         ctx.beginPath();
         ctx.arc(cx - 12, headY - 1, 3.5, 0, Math.PI * 2);
         ctx.arc(cx + 12, headY - 1, 3.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Lágrima azul
         ctx.fillStyle = '#339af0';
         ctx.beginPath();
         ctx.arc(cx + 16, headY + 7, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Boca triste invertida
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, headY + 19, 11, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
-
       } else if (faceType === 'angry') {
-        // Cejas fruncidas en V
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(cx - 19, headY - 11);
@@ -976,14 +1153,12 @@
         ctx.lineTo(cx + 6, headY - 5);
         ctx.stroke();
 
-        // Ojos intensos
         ctx.fillStyle = '#c92a2a';
         ctx.beginPath();
         ctx.arc(cx - 12, headY, 3.6, 0, Math.PI * 2);
         ctx.arc(cx + 12, headY, 3.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Boca enojada apretada
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -992,9 +1167,7 @@
         ctx.lineTo(cx + 4, headY + 11);
         ctx.lineTo(cx + 11, headY + 14);
         ctx.stroke();
-
       } else {
-        // POKER FACE (Impasible)
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(cx - 18, headY - 8);
@@ -1003,13 +1176,11 @@
         ctx.lineTo(cx + 18, headY - 8);
         ctx.stroke();
 
-        // Ojos fijos neutros
         ctx.beginPath();
         ctx.arc(cx - 12, headY - 1, 3.2, 0, Math.PI * 2);
         ctx.arc(cx + 12, headY - 1, 3.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Boca completamente recta
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.moveTo(cx - 12, headY + 12);
@@ -1017,9 +1188,8 @@
         ctx.stroke();
       }
 
-      // Etiqueta flotante superior si se pasa nombre (para la escena 3D)
       if (name) {
-        ctx.fillStyle = 'rgba(8, 18, 13, 0.88)';
+        ctx.fillStyle = 'rgba(8, 18, 13, 0.9)';
         ctx.strokeStyle = '#d4af37';
         ctx.lineWidth = 2.5;
         const boxW = w - 12;
@@ -1032,8 +1202,7 @@
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 17px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        const label = `${isHost ? '👑 ' : ''}${name}`;
-        ctx.fillText(label, cx, 23);
+        ctx.fillText(`${isHost ? '👑 ' : ''}${name}`, cx, 23);
 
         if (balance !== null) {
           ctx.fillStyle = '#f3d46e';
@@ -1051,10 +1220,10 @@
     const RESHUFFLE_THRESHOLD = 75;
     const PEER_PREFIX = 'bj-royale-3d-2026-';
     const SUITS = [
-      { symbol: '♠', color: '#1a1b1e' },
-      { symbol: '♥', color: '#c92a2a' },
-      { symbol: '♦', color: '#c92a2a' },
-      { symbol: '♣', color: '#1a1b1e' }
+      { symbol: '♠', color: '#1a1b1e', css: 'black' },
+      { symbol: '♥', color: '#c92a2a', css: 'red' },
+      { symbol: '♦', color: '#c92a2a', css: 'red' },
+      { symbol: '♣', color: '#1a1b1e', css: 'black' }
     ];
     const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     const FACE_EMOJI = { happy: '😄', sad: '😢', angry: '😠', poker: '😐' };
@@ -1072,22 +1241,19 @@
       return code;
     }
 
-    // Preferencias locales del jugador
     let myAvatarFace = localStorage.getItem('bj_avatar_face') || 'happy';
     let myAvatarColor = localStorage.getItem('bj_avatar_color') || '#2b8a3e';
     let localName = localStorage.getItem('bj_player_name') || '';
     let localSavedBalance = parseFloat(localStorage.getItem('bj_balance'));
     if (isNaN(localSavedBalance) || localSavedBalance <= 0) localSavedBalance = 1000;
 
-    // Estado de red
-    let netMode = 'NONE'; // 'NONE' | 'SOLO' | 'HOST' | 'GUEST'
+    let netMode = 'NONE';
     let peer = null;
     let hostConn = null;
     let guestConns = {};
     let mySeatId = 'HOST';
     let roomCode = '';
 
-    // Estado maestro de la partida
     let gameState = {
       phase: 'LOBBY',
       roomCode: '',
@@ -1102,7 +1268,7 @@
     let hostShoe = [];
 
     // ==========================================
-    // MOTOR 3D CON THREE.JS + ANIMACIONES
+    // MOTOR 3D CON THREE.JS (MESA CORREGIDA)
     // ==========================================
     const Scene3D = (() => {
       const canvas = document.getElementById('canvas3d');
@@ -1114,13 +1280,13 @@
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x09130e);
-      scene.fog = new THREE.FogExp2(0x09130e, 0.085);
+      scene.fog = new THREE.FogExp2(0x09130e, 0.08);
 
       const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 40);
-      camera.position.set(0, 2.75, 3.65);
+      camera.position.set(0, 2.55, 3.35);
 
       const controls = new THREE.OrbitControls(camera, canvas);
-      controls.target.set(0, 0.85, -0.45);
+      controls.target.set(0, 0.82, -0.35);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
       controls.minDistance = 1.35;
@@ -1128,78 +1294,95 @@
       controls.maxPolarAngle = Math.PI / 2 - 0.06;
       controls.update();
 
-      // Iluminación ambiental de casino
-      const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.62);
+      // Iluminación
+      const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.65);
       scene.add(ambientLight);
 
       const spotLight = new THREE.SpotLight(0xfff1d6, 1.15);
-      spotLight.position.set(0, 4.6, 0.4);
-      spotLight.angle = Math.PI / 3.2;
+      spotLight.position.set(0, 4.6, 0.5);
+      spotLight.angle = Math.PI / 3;
       spotLight.penumbra = 0.45;
       spotLight.castShadow = true;
       spotLight.shadow.mapSize.width = 1024;
       spotLight.shadow.mapSize.height = 1024;
       scene.add(spotLight);
 
-      const rimLight = new THREE.PointLight(0xd4af37, 0.5, 8);
+      const rimLight = new THREE.PointLight(0xd4af37, 0.55, 8);
       rimLight.position.set(0, 2.2, -2.5);
       scene.add(rimLight);
 
-      // Suelo del casino
-      const floorGeo = new THREE.PlaneGeometry(24, 24);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0b1912, roughness: 0.85 });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
+      // Suelo
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0b1912, roughness: 0.85 })
+      );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      // Textura procedural del tapete verde de Blackjack
+      // Constantes geométricas de la mesa
+      const R = 1.85;
+      const BACK_DEPTH = 0.65; // Extensión trasera hacia el crupier (-Z)
+      const TABLE_CENTER_Z = -0.55;
+      const SEAT_ANGLES = [56, 28, 0, -28, -56].map(d => (d * Math.PI) / 180);
+      const BET_RADIUS = 1.48;
+      const CARD_RADIUS = 1.16;
+      const AVATAR_RADIUS = 2.22;
+
+      // Textura del tapete verde alineada exactamente con la geometría
       function createTableFeltTexture() {
         const c = document.createElement('canvas');
         c.width = 1024;
         c.height = 1024;
         const ctx = c.getContext('2d');
 
-        const grad = ctx.createRadialGradient(512, 340, 60, 512, 512, 540);
-        grad.addColorStop(0, '#16784b');
+        // Centro de la curva en coordenadas del canvas:
+        // vx = 0 -> px = 512
+        // vz = 0 -> py = (BACK_DEPTH / (R + BACK_DEPTH)) * 1024 = (0.65 / 2.50) * 1024 = 266.24
+        const arcCenterX = 512;
+        const arcCenterY = (BACK_DEPTH / (R + BACK_DEPTH)) * 1024;
+
+        const grad = ctx.createRadialGradient(arcCenterX, arcCenterY, 50, arcCenterX, arcCenterY + 180, 680);
+        grad.addColorStop(0, '#188050');
         grad.addColorStop(1, '#0b3d26');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 1024, 1024);
 
-        // Textos dorados curvos sobre el tapete
+        // Textos dorados en el centro del tapete
         ctx.save();
-        ctx.fillStyle = 'rgba(243, 212, 110, 0.42)';
-        ctx.font = 'bold 28px Georgia, serif';
+        ctx.fillStyle = 'rgba(243, 212, 110, 0.48)';
+        ctx.font = 'bold 26px Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillText('BLACKJACK PAYS 3 TO 2', 512, 430);
-        ctx.font = 'bold 20px Segoe UI, sans-serif';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.fillText('DEALER MUST STAND ON ALL 17 • INSURANCE PAYS 2 TO 1', 512, 470);
+        ctx.fillText('BLACKJACK PAYS 3 TO 2', arcCenterX, arcCenterY + 235);
+        ctx.font = 'bold 17px Segoe UI, sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.fillText('DEALER MUST STAND ON ALL 17 • INSURANCE PAYS 2 TO 1', arcCenterX, arcCenterY + 272);
         ctx.restore();
 
-        // Línea de seguro
-        ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+        // Línea curva de Seguro (Insurance)
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(512, 310, 250, 0.14 * Math.PI, 0.86 * Math.PI);
+        ctx.arc(arcCenterX, arcCenterY, 330, 0.14 * Math.PI, 0.86 * Math.PI);
         ctx.stroke();
 
-        // 5 círculos de apuesta en arco
-        const angles = [56, 28, 0, -28, -56].map(d => (d * Math.PI) / 180);
-        angles.forEach((ang, i) => {
-          const r = 415;
-          const bx = 512 + Math.sin(ang) * r;
-          const by = 310 + Math.cos(ang) * r;
-          ctx.strokeStyle = 'rgba(243, 212, 110, 0.72)';
+        // 5 círculos de apuesta en las coordenadas exactas donde caen las fichas 3D
+        SEAT_ANGLES.forEach((ang, i) => {
+          const vx = Math.sin(ang) * BET_RADIUS;
+          const vz = Math.cos(ang) * BET_RADIUS;
+          const px = ((vx + R) / (2 * R)) * 1024;
+          const py = ((vz + BACK_DEPTH) / (R + BACK_DEPTH)) * 1024;
+
+          ctx.strokeStyle = 'rgba(243, 212, 110, 0.8)';
           ctx.lineWidth = 5;
           ctx.beginPath();
-          ctx.arc(bx, by, 34, 0, Math.PI * 2);
+          ctx.arc(px, py, 28, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(243, 212, 110, 0.5)';
-          ctx.font = 'bold 18px sans-serif';
+          ctx.fillStyle = 'rgba(243, 212, 110, 0.55)';
+          ctx.font = 'bold 16px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`$${i + 1}`, bx, by + 6);
+          ctx.fillText(`P${i + 1}`, px, py + 6);
         });
 
         const tex = new THREE.CanvasTexture(c);
@@ -1207,30 +1390,37 @@
         return tex;
       }
 
-      // Construcción de la Mesa 3D (Semicircular con extensión trasera para el crupier)
+      // Construcción de la Mesa 3D (Semicircular hacia los jugadores +Z, recta atrás -Z)
       const tableGroup = new THREE.Group();
       scene.add(tableGroup);
 
       const tableShape = new THREE.Shape();
-      const R = 1.85;
-      tableShape.moveTo(-R, 0);
-      tableShape.lineTo(-R, 0.75);
-      tableShape.lineTo(R, 0.75);
-      tableShape.lineTo(R, 0);
-      tableShape.absarc(0, 0, R, 0, Math.PI, true);
+      tableShape.moveTo(R, 0);
+      // absarc counter-clockwise (false) de 0 a PI va por +Y -> tras rotateX(PI/2) va hacia +Z (jugadores)
+      tableShape.absarc(0, 0, R, 0, Math.PI, false);
+      tableShape.lineTo(-R, -BACK_DEPTH);
+      tableShape.lineTo(R, -BACK_DEPTH);
+      tableShape.closePath();
 
-      const extrudeSettings = { depth: 0.08, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.02, bevelThickness: 0.02 };
+      const extrudeSettings = {
+        depth: 0.08,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.015,
+        bevelThickness: 0.015
+      };
       const tableGeo = new THREE.ExtrudeGeometry(tableShape, extrudeSettings);
       tableGeo.rotateX(Math.PI / 2);
 
-      // Mapear UVs del plano superior al tapete
+      // Mapear UVs de la cara superior al tapete
       const posAttr = tableGeo.attributes.position;
       const uvAttr = tableGeo.attributes.uv;
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i);
         const vz = posAttr.getZ(i);
         const u = (vx + R) / (2 * R);
-        const v = 1 - (vz + 0.75) / (R + 0.75);
+        const v = 1 - (vz + BACK_DEPTH) / (R + BACK_DEPTH);
         uvAttr.setXY(i, u, v);
       }
 
@@ -1240,33 +1430,43 @@
         metalness: 0.05
       });
       const tableTop = new THREE.Mesh(tableGeo, feltMat);
-      tableTop.position.set(0, 0.80, -0.55);
+      tableTop.position.set(0, 0.80, TABLE_CENTER_Z);
       tableTop.receiveShadow = true;
       tableTop.castShadow = true;
       tableGroup.add(tableTop);
 
-      // Riel acolchado de cuero alrededor del borde curvo
-      const railGeo = new THREE.TorusGeometry(R + 0.04, 0.075, 14, 48, Math.PI);
+      // Riel acolchado de cuero abrazando exactamente el semicírculo de los jugadores (+Z)
+      const railGeo = new THREE.TorusGeometry(R + 0.035, 0.075, 16, 56, Math.PI);
       railGeo.rotateX(Math.PI / 2);
-      const railMat = new THREE.MeshStandardMaterial({ color: 0x24140d, roughness: 0.45 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x24140d, roughness: 0.42 });
       const railMesh = new THREE.Mesh(railGeo, railMat);
-      railMesh.position.set(0, 0.81, -0.55);
+      railMesh.position.set(0, 0.80, TABLE_CENTER_Z);
       railMesh.castShadow = true;
       tableGroup.add(railMesh);
 
-      // Pedestal de madera de la mesa
-      const baseGeo = new THREE.CylinderGeometry(0.65, 0.85, 0.75, 24);
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x2b170e, roughness: 0.55 });
-      const baseMesh = new THREE.Mesh(baseGeo, woodMat);
-      baseMesh.position.set(0, 0.375, -0.25);
+      // Borde trasero de madera detrás del crupier
+      const backTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(R * 2 + 0.14, 0.12, 0.09),
+        railMat
+      );
+      backTrim.position.set(0, 0.78, TABLE_CENTER_Z - BACK_DEPTH - 0.03);
+      backTrim.castShadow = true;
+      tableGroup.add(backTrim);
+
+      // Pedestal central de madera
+      const baseMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.88, 0.74, 24),
+        new THREE.MeshStandardMaterial({ color: 0x2b170e, roughness: 0.55 })
+      );
+      baseMesh.position.set(0, 0.37, TABLE_CENTER_Z + 0.35);
       baseMesh.castShadow = true;
       tableGroup.add(baseMesh);
 
       // Zapato de 6 barajas (Card Shoe) en el lado izquierdo del crupier
-      const SHOE_POS = new THREE.Vector3(-0.82, 0.835, -1.02);
+      const SHOE_POS = new THREE.Vector3(-0.78, 0.82, -0.94);
       const shoeGroup = new THREE.Group();
       shoeGroup.position.copy(SHOE_POS);
-      shoeGroup.rotation.y = 0.38;
+      shoeGroup.rotation.y = 0.35;
       const shoeBox = new THREE.Mesh(
         new THREE.BoxGeometry(0.16, 0.11, 0.34),
         new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.25, metalness: 0.3 })
@@ -1274,7 +1474,7 @@
       shoeBox.position.y = 0.045;
       shoeBox.castShadow = true;
       shoeGroup.add(shoeBox);
-      // Carta asomando en la boca del zapato
+
       const shoeDeck = new THREE.Mesh(
         new THREE.BoxGeometry(0.13, 0.07, 0.26),
         new THREE.MeshStandardMaterial({ color: 0xf8f9fa })
@@ -1288,14 +1488,14 @@
         new THREE.BoxGeometry(0.56, 0.035, 0.18),
         new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.4 })
       );
-      rackMesh.position.set(0, 0.815, -1.14);
+      rackMesh.position.set(0, 0.825, -1.06);
       tableGroup.add(rackMesh);
 
       // ==========================================
       // CRUPIER CON TRAJE ARTICULADO EN 3D
       // ==========================================
       const dealerGroup = new THREE.Group();
-      dealerGroup.position.set(0, 0.80, -1.56);
+      dealerGroup.position.set(0, 0.80, -1.48);
       scene.add(dealerGroup);
 
       const suitMat = new THREE.MeshStandardMaterial({ color: 0x141619, roughness: 0.55 });
@@ -1304,18 +1504,15 @@
       const redTieMat = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.4 });
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.75, roughness: 0.25 });
 
-      // Torso del traje
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.56, 20), suitMat);
       torso.position.y = 0.28;
       torso.castShadow = true;
       dealerGroup.add(torso);
 
-      // Pechera de camisa blanca
       const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.05), whiteShirtMat);
       shirtFront.position.set(0, 0.38, 0.175);
       dealerGroup.add(shirtFront);
 
-      // Corbatín rojo (Bowtie)
       const bowLeft = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.06, 8), redTieMat);
       bowLeft.rotation.z = -Math.PI / 2;
       bowLeft.position.set(-0.028, 0.51, 0.205);
@@ -1326,14 +1523,12 @@
       bowKnot.position.set(0, 0.51, 0.208);
       dealerGroup.add(bowLeft, bowRight, bowKnot);
 
-      // Botones dorados del saco
       [0.34, 0.25].forEach(by => {
         const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), goldMat);
         btn.position.set(0, by, 0.205);
         dealerGroup.add(btn);
       });
 
-      // Cabeza del crupier
       const dealerHeadGroup = new THREE.Group();
       dealerHeadGroup.position.set(0, 0.69, 0);
       dealerGroup.add(dealerHeadGroup);
@@ -1342,7 +1537,6 @@
       headSphere.castShadow = true;
       dealerHeadGroup.add(headSphere);
 
-      // Cabello elegante del crupier
       const hairCap = new THREE.Mesh(
         new THREE.SphereGeometry(0.149, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
         suitMat
@@ -1350,7 +1544,6 @@
       hairCap.position.y = 0.01;
       dealerHeadGroup.add(hairCap);
 
-      // Ojos del crupier
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
       const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), eyeMat);
       eyeL.position.set(-0.048, 0.015, 0.135);
@@ -1358,7 +1551,6 @@
       eyeR.position.set(0.048, 0.015, 0.135);
       dealerHeadGroup.add(eyeL, eyeR);
 
-      // Brazos articulados del crupier (con manga de traje y puño blanco)
       function buildDealerArm(sideSign) {
         const pivot = new THREE.Group();
         pivot.position.set(sideSign * 0.25, 0.49, 0);
@@ -1382,11 +1574,11 @@
         return pivot;
       }
 
-      const dealerRightArm = buildDealerArm(-1); // Lado del zapato
+      const dealerRightArm = buildDealerArm(-1);
       const dealerLeftArm = buildDealerArm(1);
 
       // ==========================================
-      // GEOMETRÍA Y TEXTURAS DE CARTAS 3D Y FICHAS 3D
+      // CARTAS 3D Y FICHAS 3D
       // ==========================================
       const cardTextureCache = {};
 
@@ -1407,22 +1599,20 @@
         ctx.strokeRect(4, 4, 248, 348);
 
         ctx.fillStyle = color;
-        ctx.font = 'bold 54px Segoe UI, sans-serif';
+        ctx.font = 'bold 56px Segoe UI, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(rank, 22, 64);
-        ctx.font = '46px Segoe UI, sans-serif';
-        ctx.fillText(suit, 24, 112);
+        ctx.font = '48px Segoe UI, sans-serif';
+        ctx.fillText(suit, 24, 114);
 
-        // Palo central grande
         ctx.font = '136px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(suit, 128, 228);
 
-        // Esquina inferior invertida
         ctx.save();
         ctx.translate(234, 292);
         ctx.rotate(Math.PI);
-        ctx.font = 'bold 54px Segoe UI, sans-serif';
+        ctx.font = 'bold 56px Segoe UI, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(rank, 0, 0);
         ctx.restore();
@@ -1467,7 +1657,6 @@
           map: getCardFrontTexture(cardData.rank, cardData.suit, cardData.color),
           roughness: 0.35
         });
-        // BoxGeometry faces: +x, -x, +y (top/front), -y (bottom/back), +z, -z
         const mats = [cardEdgeMat, cardEdgeMat, frontMat, cardBackMat, cardEdgeMat, cardEdgeMat];
         const mesh = new THREE.Mesh(cardGeo, mats);
         mesh.castShadow = true;
@@ -1475,7 +1664,6 @@
         return mesh;
       }
 
-      // Fichas 3D por denominación
       const chipMaterials = {
         5: new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.35 }),
         25: new THREE.MeshStandardMaterial({ color: 0x2b8a3e, roughness: 0.35 }),
@@ -1496,57 +1684,49 @@
         return list;
       }
 
-      // ==========================================
-      // POSICIONES DE LOS 5 ASIENTOS Y OBJETOS EN ESCENA
-      // ==========================================
-      const SEAT_ANGLES = [56, 28, 0, -28, -56].map(d => (d * Math.PI) / 180);
+      // Coordenadas exactas sobre la superficie del tapete (Y = 0.818)
+      const FELT_TOP_Y = 0.818;
 
       function getSeatCoords(seatIdx) {
         const ang = SEAT_ANGLES[seatIdx] || 0;
-        const cx = 0;
-        const cz = -0.55;
         return {
           angle: ang,
-          cardCenter: new THREE.Vector3(cx + Math.sin(ang) * 1.18, 0.805, cz + Math.cos(ang) * 1.18),
-          betPos: new THREE.Vector3(cx + Math.sin(ang) * 1.50, 0.805, cz + Math.cos(ang) * 1.50),
-          avatarPos: new THREE.Vector3(cx + Math.sin(ang) * 2.24, 1.24, cz + Math.cos(ang) * 2.24)
+          cardCenter: new THREE.Vector3(Math.sin(ang) * CARD_RADIUS, FELT_TOP_Y, TABLE_CENTER_Z + Math.cos(ang) * CARD_RADIUS),
+          betPos: new THREE.Vector3(Math.sin(ang) * BET_RADIUS, FELT_TOP_Y, TABLE_CENTER_Z + Math.cos(ang) * BET_RADIUS),
+          avatarPos: new THREE.Vector3(Math.sin(ang) * AVATAR_RADIUS, 1.25, TABLE_CENTER_Z + Math.cos(ang) * AVATAR_RADIUS)
         };
       }
 
       function getHandCardTarget(seatIdx, totalHands, handIdx, cardIdx) {
         const { angle, cardCenter } = getSeatCoords(seatIdx);
         const rightVec = new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle));
-        const forwardVec = new THREE.Vector3(-Math.sin(angle), 0, -Math.cos(angle)); // Hacia crupier
+        const forwardVec = new THREE.Vector3(-Math.sin(angle), 0, -Math.cos(angle));
 
         const handSpread = totalHands > 1 ? (handIdx - (totalHands - 1) / 2) * 0.25 : 0;
-        const cardOffsetX = cardIdx * 0.045;
+        const cardOffsetX = cardIdx * 0.044;
         const cardOffsetZ = cardIdx * 0.042;
 
         const pos = cardCenter.clone()
           .addScaledVector(rightVec, handSpread + cardOffsetX)
           .addScaledVector(forwardVec, cardOffsetZ);
-        pos.y = 0.806 + cardIdx * 0.0045;
+        pos.y = FELT_TOP_Y + 0.002 + cardIdx * 0.0045;
         return { pos, rotY: angle };
       }
 
       function getDealerCardTarget(cardIdx) {
-        const startX = -0.22;
         return {
-          pos: new THREE.Vector3(startX + cardIdx * 0.14, 0.806 + cardIdx * 0.0045, -0.78),
+          pos: new THREE.Vector3(-0.22 + cardIdx * 0.14, FELT_TOP_Y + 0.002 + cardIdx * 0.0045, -0.74),
           rotY: 0
         };
       }
 
-      // Contenedores dinámicos en la escena
       const dynamicGroup = new THREE.Group();
       scene.add(dynamicGroup);
 
-      const avatarSprites = {}; // seatId -> { sprite, canvas, texture, lastKey }
+      const avatarSprites = {};
       const seatChipMeshes = [[], [], [], [], []];
-      const seatCardMeshes = [[], [], [], [], []]; // seatIdx -> [ [mesh, ...], ... ]
+      const seatCardMeshes = [[], [], [], [], []];
       let dealerCardMeshes = [];
-
-      // Cola de animaciones activas
       const activeTweens = [];
 
       function addTween(duration, onUpdate, onDone, delay = 0) {
@@ -1558,7 +1738,7 @@
       }
 
       function animateDealerArmSweep(targetPos, delay = 0) {
-        const targetAngleY = Math.atan2(targetPos.x, targetPos.z + 1.56);
+        const targetAngleY = Math.atan2(targetPos.x, targetPos.z + 1.48);
         addTween(0.42, (t) => {
           if (t < 0.35) {
             const p = t / 0.35;
@@ -1577,9 +1757,9 @@
       }
 
       function animateDealCard(mesh, targetPos, targetRotY, flipUp, delay = 0) {
-        const startPos = SHOE_POS.clone().add(new THREE.Vector3(0.05, 0.03, 0.1));
+        const startPos = SHOE_POS.clone().add(new THREE.Vector3(0.05, 0.04, 0.1));
         mesh.position.copy(startPos);
-        mesh.rotation.set(0, 0.38, Math.PI);
+        mesh.rotation.set(0, 0.35, Math.PI);
 
         animateDealerArmSweep(targetPos, delay);
 
@@ -1587,7 +1767,7 @@
           const e = easeOutCubic(t);
           mesh.position.lerpVectors(startPos, targetPos, e);
           mesh.position.y += Math.sin(t * Math.PI) * 0.24;
-          mesh.rotation.y = THREE.MathUtils.lerp(0.38, targetRotY, e);
+          mesh.rotation.y = THREE.MathUtils.lerp(0.35, targetRotY, e);
           if (flipUp) {
             mesh.rotation.z = THREE.MathUtils.lerp(Math.PI, 0, e);
           }
@@ -1627,7 +1807,6 @@
         const existing = seatChipMeshes[seatIdx];
         const denoms = breakdownChips(amount);
 
-        // Si disminuyó o se limpió, reconstruir limpiamente
         if (!animateAdded || denoms.length < existing.length) {
           existing.forEach(m => dynamicGroup.remove(m));
           seatChipMeshes[seatIdx] = [];
@@ -1635,14 +1814,13 @@
             const m = new THREE.Mesh(chipGeo, chipMaterials[d]);
             m.castShadow = true;
             m.receiveShadow = true;
-            m.position.set(betPos.x, 0.808 + idx * 0.015, betPos.z);
+            m.position.set(betPos.x, FELT_TOP_Y + 0.007 + idx * 0.015, betPos.z);
             dynamicGroup.add(m);
             seatChipMeshes[seatIdx].push(m);
           });
           return;
         }
 
-        // Animar nuevas fichas lanzadas desde el avatar hasta la pila
         for (let idx = existing.length; idx < denoms.length; idx++) {
           const d = denoms[idx];
           const m = new THREE.Mesh(chipGeo, chipMaterials[d]);
@@ -1651,7 +1829,7 @@
           dynamicGroup.add(m);
           seatChipMeshes[seatIdx].push(m);
 
-          const targetY = 0.808 + idx * 0.015;
+          const targetY = FELT_TOP_Y + 0.007 + idx * 0.015;
           const startPos = new THREE.Vector3(avatarPos.x, 1.05, avatarPos.z);
           const endPos = new THREE.Vector3(betPos.x, targetY, betPos.z);
           const delay = (idx - existing.length) * 0.04;
@@ -1667,11 +1845,10 @@
         }
       }
 
-      // Reconciliación completa del estado 3D con animaciones
       let prevSnapshot = null;
 
       function syncVisuals(state) {
-        // 1. Actualizar Avatares 2D en el espacio 3D
+        // 1. Avatares 2D en 3D
         const activeIds = new Set(state.seats.map(s => s.id));
         Object.keys(avatarSprites).forEach(id => {
           if (!activeIds.has(id)) {
@@ -1699,9 +1876,8 @@
           const entry = avatarSprites[seat.id];
           entry.sprite.position.copy(avatarPos);
 
-          // Resaltar ligeramente al jugador con el turno activo
           const isTurn = (state.phase === 'PLAYER_TURN' && state.activeSeatIdx === sIdx);
-          entry.sprite.scale.set(isTurn ? 0.84 : 0.76, isTurn ? 0.98 : 0.89, 1);
+          entry.sprite.scale.set(isTurn ? 0.85 : 0.76, isTurn ? 0.99 : 0.89, 1);
 
           if (entry.lastKey !== key) {
             drawAvatarToCanvas(entry.canvas, seat.avatarColor, seat.avatarFace, seat.name, seat.balance, seat.isHost);
@@ -1710,7 +1886,7 @@
           }
         });
 
-        // 2. Actualizar Pilas de Fichas 3D por asiento
+        // 2. Fichas 3D
         for (let sIdx = 0; sIdx < MAX_PLAYERS; sIdx++) {
           const seat = state.seats[sIdx];
           if (!seat) {
@@ -1733,7 +1909,7 @@
           }
         }
 
-        // 3. Actualizar Cartas 3D del Crupier
+        // 3. Cartas 3D del Crupier
         let dealDelayCounter = 0;
         if (state.dealerHand.length < dealerCardMeshes.length) {
           dealerCardMeshes.forEach(m => dynamicGroup.remove(m));
@@ -1757,7 +1933,7 @@
           }
         });
 
-        // 4. Actualizar Cartas 3D de cada Asiento (incluyendo animación de Split)
+        // 4. Cartas 3D de los Jugadores (con animación de Split)
         for (let sIdx = 0; sIdx < MAX_PLAYERS; sIdx++) {
           const seat = state.seats[sIdx];
           if (!seat || seat.hands.length === 0) {
@@ -1769,9 +1945,7 @@
           const prevSeat = prevSnapshot && prevSnapshot.seats[sIdx];
           const prevHandsCount = prevSeat ? prevSeat.hands.length : 0;
 
-          // Detectar si acaba de ocurrir un SPLIT (aumentó el número de submanos de >0 a más)
           if (prevHandsCount > 0 && seat.hands.length > prevHandsCount) {
-            // Reasignar los meshes existentes de las cartas originales a sus nuevas submanos y deslizarlos
             const flatOldMeshes = seatCardMeshes[sIdx].flat();
             seatCardMeshes[sIdx] = seat.hands.map(() => []);
 
@@ -1793,7 +1967,6 @@
             });
             flatOldMeshes.forEach(extra => dynamicGroup.remove(extra));
           } else {
-            // Reparto normal o Pedir/Doblar
             while (seatCardMeshes[sIdx].length < seat.hands.length) {
               seatCardMeshes[sIdx].push([]);
             }
@@ -1815,35 +1988,30 @@
         prevSnapshot = JSON.parse(JSON.stringify(state));
       }
 
-      // Presets de cámara
       function setCameraPreset(mode, mySeatIdx = 0) {
         if (mode === 'OVERVIEW') {
-          camera.position.set(0, 3.35, 3.45);
-          controls.target.set(0, 0.80, -0.45);
+          camera.position.set(0, 3.25, 3.15);
+          controls.target.set(0, 0.80, -0.35);
         } else if (mode === 'DEALER') {
           camera.position.set(0, 1.85, 1.55);
-          controls.target.set(0, 1.15, -1.55);
+          controls.target.set(0, 1.15, -1.48);
         } else {
-          // Vista desde detrás de tu propio asiento mirando al crupier y la mesa
           const { angle } = getSeatCoords(mySeatIdx);
           const rCam = 3.15;
-          camera.position.set(Math.sin(angle) * rCam, 2.15, -0.55 + Math.cos(angle) * rCam);
-          controls.target.set(0, 0.92, -0.75);
+          camera.position.set(Math.sin(angle) * rCam, 2.25, TABLE_CENTER_Z + Math.cos(angle) * rCam);
+          controls.target.set(0, 0.88, -0.55);
         }
         controls.update();
       }
 
-      // Bucle de renderizado 60 FPS
       let lastTime = performance.now();
       function animateLoop(now) {
         requestAnimationFrame(animateLoop);
         const dt = Math.min((now - lastTime) / 1000, 0.1);
         lastTime = now;
 
-        // Respiración sutil del crupier
         dealerHeadGroup.position.y = 0.69 + Math.sin(now * 0.0022) * 0.006;
 
-        // Procesar tweens activos
         for (let i = activeTweens.length - 1; i >= 0; i--) {
           const tw = activeTweens[i];
           tw.elapsed += dt;
@@ -1878,7 +2046,7 @@
       for (let d = 0; d < NUM_DECKS; d++) {
         for (const suit of SUITS) {
           for (const rank of RANKS) {
-            hostShoe.push({ rank, suit: suit.symbol, color: suit.color, hidden: false });
+            hostShoe.push({ rank, suit: suit.symbol, color: suit.color, css: suit.css, hidden: false });
           }
         }
       }
@@ -1960,7 +2128,7 @@
     }
 
     // ==========================================
-    // PERSONALIZACIÓN DE AVATAR EN LOBBY Y EN VIVO
+    // PERSONALIZACIÓN DE AVATAR Y PANEL IZQUIERDO
     // ==========================================
     const avatarPreviewCanvas = document.getElementById('avatarPreviewCanvas');
 
@@ -2012,6 +2180,18 @@
     });
 
     refreshAvatarPreview();
+
+    // Botones de mostrar/ocultar panel izquierdo 2D
+    const leftCardsPanel = document.getElementById('leftCardsPanel');
+    const showLeftPanelBtn = document.getElementById('showLeftPanelBtn');
+    document.getElementById('hideLeftPanelBtn').addEventListener('click', () => {
+      leftCardsPanel.classList.add('collapsed');
+      showLeftPanelBtn.classList.remove('hidden');
+    });
+    showLeftPanelBtn.addEventListener('click', () => {
+      leftCardsPanel.classList.remove('collapsed');
+      showLeftPanelBtn.classList.add('hidden');
+    });
 
     // ==========================================
     // GESTIÓN DE SALA (SOLO / HOST / GUEST)
@@ -2725,12 +2905,122 @@
     });
 
     // ==========================================
-    // RENDERIZADO DE HUD Y CONTROLES
+    // RENDERIZADO DE PANEL IZQUIERDO 2D Y HUD
     // ==========================================
+    function renderMiniCardsHTML(cards) {
+      return cards.map(c => {
+        if (c.hidden) return `<div class="mini-card back"></div>`;
+        const colorClass = c.css || ((c.suit === '♥' || c.suit === '♦') ? 'red' : 'black');
+        return `<div class="mini-card ${colorClass}"><span>${c.rank}</span><span>${c.suit}</span></div>`;
+      }).join('');
+    }
+
+    function renderLeftCardsPanel() {
+      const container = document.getElementById('leftCardsList');
+      if (!container) return;
+
+      let html = '';
+
+      // 1. Bloque del Crupier
+      const dEval = evaluateHand(gameState.dealerHand);
+      const dScore = gameState.dealerHand.length === 0
+        ? '0'
+        : (dEval.isSoft && dEval.total < 21 ? `${dEval.total - 10}/${dEval.total}` : dEval.total);
+
+      html += `
+        <div class="p2d-box">
+          <div class="p2d-header">
+            <span class="p2d-name">👔 Crupier</span>
+            <span class="p2d-score-pill">${dScore}</span>
+          </div>
+          ${gameState.dealerHand.length > 0
+            ? `<div class="mini-cards-row">${renderMiniCardsHTML(gameState.dealerHand)}</div>`
+            : `<span style="font-size:0.74rem; color:#adb5bd;">Esperando reparto...</span>`
+          }
+        </div>
+      `;
+
+      // 2. Ordenar asientos para poner TU asiento primero y luego los demás
+      const indexedSeats = gameState.seats.map((s, idx) => ({ seat: s, idx }));
+      indexedSeats.sort((a, b) => {
+        if (a.seat.id === mySeatId) return -1;
+        if (b.seat.id === mySeatId) return 1;
+        return a.idx - b.idx;
+      });
+
+      const statusBadgeMap = {
+        blackjack: `<span class="mini-tag tag-bj">BJ 3:2</span>`,
+        win: `<span class="mini-tag tag-win">Gana</span>`,
+        lose: `<span class="mini-tag tag-lose">Pierde</span>`,
+        bust: `<span class="mini-tag tag-lose">Pasado</span>`,
+        push: `<span class="mini-tag tag-push">Empate</span>`,
+        surrender: `<span class="mini-tag tag-push">Rendido</span>`
+      };
+
+      indexedSeats.forEach(({ seat, idx }) => {
+        const isMe = seat.id === mySeatId;
+        const isTurn = (gameState.phase === 'PLAYER_TURN' && gameState.activeSeatIdx === idx);
+
+        let bodyHTML = '';
+        if (gameState.phase === 'BETTING' || gameState.phase === 'LOBBY') {
+          if (seat.currentBet > 0) {
+            bodyHTML = `
+              <div class="p2d-submeta">
+                <span>Apuesta: <strong>${formatMoney(seat.currentBet)}</strong></span>
+                ${seat.betReady ? `<span class="mini-tag tag-ready">Listo ✓</span>` : ''}
+              </div>
+            `;
+          } else {
+            bodyHTML = `<span style="font-size:0.74rem; color:#adb5bd;">Sin apuesta</span>`;
+          }
+        } else if (seat.hands.length === 0) {
+          bodyHTML = `<span style="font-size:0.74rem; color:#adb5bd;">Observando ronda</span>`;
+        } else {
+          bodyHTML = seat.hands.map((hand, hIdx) => {
+            const ev = evaluateHand(hand.cards);
+            const sc = (ev.isSoft && ev.total < 21 && hand.status === 'playing')
+              ? `${ev.total - 10}/${ev.total}`
+              : ev.total;
+            const handLabel = seat.hands.length > 1 ? `Mano ${hIdx + 1} • ` : '';
+            const statusTag = statusBadgeMap[hand.status] || '';
+            return `
+              <div class="p2d-subhand">
+                <div class="p2d-submeta">
+                  <span>${handLabel}Apuesta: <strong>${formatMoney(hand.bet)}</strong></span>
+                  <div style="display:flex; gap:4px; align-items:center;">
+                    ${statusTag}
+                    <span class="p2d-score-pill">${sc}</span>
+                  </div>
+                </div>
+                <div class="mini-cards-row">${renderMiniCardsHTML(hand.cards)}</div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        html += `
+          <div class="p2d-box ${isMe ? 'is-me' : ''} ${isTurn ? 'active-turn' : ''}">
+            <div class="p2d-header">
+              <span class="p2d-name">
+                <span class="color-dot" style="background:${seat.avatarColor};"></span>
+                <span>${FACE_EMOJI[seat.avatarFace] || '😄'} ${seat.name}${isMe ? ' (TÚ)' : ''}</span>
+              </span>
+              <span style="color:var(--gold-light); font-size:0.75rem;">${formatMoney(seat.balance)}</span>
+            </div>
+            ${bodyHTML}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
     function renderHUD() {
       const isHostOrSolo = (netMode === 'HOST' || netMode === 'SOLO');
       const meIdx = gameState.seats.findIndex(s => s.id === mySeatId);
       const me = meIdx !== -1 ? gameState.seats[meIdx] : null;
+
+      renderLeftCardsPanel();
 
       // Lista de jugadores en Lobby
       if (gameState.phase === 'LOBBY' && netMode !== 'NONE') {
@@ -2764,36 +3054,6 @@
       document.getElementById('betDisplay').textContent = formatMoney(myTotalBet);
       document.getElementById('shoeDisplay').textContent = gameState.shoeCount;
       document.getElementById('statusMessage').textContent = gameState.statusMessage;
-
-      // Barra flotante de puntuaciones
-      const scoreHudBar = document.getElementById('scoreHudBar');
-      const showScores = (gameState.phase !== 'LOBBY' && gameState.phase !== 'BETTING' && gameState.dealerHand.length > 0);
-      scoreHudBar.classList.toggle('hidden', !showScores);
-      if (showScores) {
-        const dEval = evaluateHand(gameState.dealerHand);
-        const dStr = (dEval.isSoft && dEval.total < 21) ? `${dEval.total - 10}/${dEval.total}` : dEval.total;
-        document.getElementById('dealerHudScore').textContent = `Crupier: ${dStr}`;
-
-        if (me && me.hands.length > 0) {
-          const handsText = me.hands.map((h, idx) => {
-            const ev = evaluateHand(h.cards);
-            const sc = (ev.isSoft && ev.total < 21 && h.status === 'playing') ? `${ev.total - 10}/${ev.total}` : ev.total;
-            const statusMap = {
-              blackjack: ' (BJ 3:2!)',
-              win: ' (Gana)',
-              lose: ' (Pierde)',
-              bust: ' (Pasado)',
-              push: ' (Empate)',
-              surrender: ' (Rendido)'
-            };
-            const tag = statusMap[h.status] || '';
-            return me.hands.length > 1 ? `M${idx + 1}: ${sc}${tag}` : `${sc}${tag}`;
-          }).join(' • ');
-          document.getElementById('playerHudScore').textContent = `Tu Mano: ${handsText}`;
-        } else {
-          document.getElementById('playerHudScore').textContent = 'Observando ronda';
-        }
-      }
 
       // Paneles de acciones inferiores
       document.getElementById('bettingControls').classList.toggle('hidden', gameState.phase !== 'BETTING');
