@@ -2,13 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blackjack Royale 3D — Multijugador</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blackjack Royale 3D — Primera Persona</title>
   <!-- PeerJS para salas multijugador P2P por código -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <!-- Three.js y OrbitControls para el entorno 3D -->
+  <!-- Three.js r128 para el entorno 3D -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
     :root {
       --gold: #d4af37;
@@ -22,6 +21,7 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     body {
@@ -32,6 +32,7 @@
       height: 100vh;
       overflow: hidden;
       position: relative;
+      touch-action: none;
     }
 
     /* Lienzo 3D a pantalla completa */
@@ -42,11 +43,66 @@
       height: 100%;
       display: block;
       z-index: 1;
-      cursor: grab;
     }
 
-    #canvas3d:active {
-      cursor: grabbing;
+    /* Overlay obligatorio de rotación horizontal para teléfonos */
+    #rotateDeviceOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #123322 0%, #050d09 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 18px;
+    }
+
+    .phone-rotate-icon {
+      width: 64px;
+      height: 104px;
+      border: 4px solid var(--gold-light);
+      border-radius: 12px;
+      position: relative;
+      animation: rotatePhoneAnim 2s ease-in-out infinite;
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.4);
+    }
+
+    .phone-rotate-icon::after {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 4px;
+      background: var(--gold-light);
+      border-radius: 2px;
+    }
+
+    @keyframes rotatePhoneAnim {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* Tooltip flotante al apuntar a una ficha 3D en la mesa */
+    #chipTooltip {
+      position: fixed;
+      z-index: 25;
+      pointer-events: none;
+      background: rgba(8, 18, 13, 0.92);
+      border: 1.5px solid var(--gold-light);
+      color: var(--gold-light);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      transform: translate(-50%, -140%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      display: none;
     }
 
     /* Capa HUD transparente sobre el 3D */
@@ -69,26 +125,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 16px;
+      padding: 7px 14px;
       background: linear-gradient(180deg, rgba(6, 15, 11, 0.94) 0%, rgba(6, 15, 11, 0.72) 100%);
       border-bottom: 1px solid rgba(212, 175, 55, 0.45);
       backdrop-filter: blur(6px);
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .brand-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .brand {
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       color: var(--gold-light);
-      font-size: 1.02rem;
+      font-size: 0.98rem;
     }
 
     .room-pill {
@@ -97,16 +153,12 @@
       gap: 6px;
       background: rgba(212, 175, 55, 0.18);
       border: 1px solid var(--gold);
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 20px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--gold-light);
       cursor: pointer;
-    }
-
-    .room-pill:hover {
-      background: rgba(212, 175, 55, 0.32);
     }
 
     .stats-bar {
@@ -119,27 +171,27 @@
     .stat-box {
       background: rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(212, 175, 55, 0.35);
-      padding: 3px 10px;
+      padding: 2px 9px;
       border-radius: 8px;
       text-align: center;
     }
 
     .stat-label {
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       text-transform: uppercase;
       color: #adb5bd;
       letter-spacing: 0.5px;
     }
 
     .stat-value {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: var(--gold-light);
     }
 
     .header-btns {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
 
@@ -147,10 +199,10 @@
       background: rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(212, 175, 55, 0.7);
       color: var(--gold-light);
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       transition: all 0.15s;
     }
@@ -160,13 +212,13 @@
       color: #111;
     }
 
-    /* Zona superior media: Estado, cámara y gestos */
+    /* Sub-barra superior */
     .top-subbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 16px;
-      gap: 10px;
+      padding: 6px 14px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -174,29 +226,38 @@
       background: rgba(8, 18, 13, 0.88);
       border: 1px solid var(--gold);
       color: #fff;
-      padding: 6px 18px;
+      padding: 5px 16px;
       border-radius: 24px;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 600;
       text-align: center;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
       backdrop-filter: blur(6px);
     }
 
+    .controls-hint {
+      font-size: 0.72rem;
+      color: #ced4da;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
     .right-tools {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
       margin-left: auto;
     }
 
-    .cam-controls, .quick-faces {
+    .quick-faces {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       background: var(--panel-bg);
-      padding: 4px 7px;
+      padding: 3px 6px;
       border-radius: 10px;
       border: 1px solid rgba(212, 175, 55, 0.35);
       backdrop-filter: blur(6px);
@@ -206,14 +267,10 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid transparent;
       border-radius: 6px;
-      font-size: 1.05rem;
+      font-size: 1rem;
       padding: 2px 5px;
       cursor: pointer;
       transition: transform 0.15s, border-color 0.15s;
-    }
-
-    .face-quick-btn:hover {
-      transform: scale(1.15);
     }
 
     .face-quick-btn.active {
@@ -226,10 +283,10 @@
        ========================================== */
     .left-cards-panel {
       position: fixed;
-      top: 104px;
-      left: 14px;
-      bottom: 128px;
-      width: 265px;
+      top: 92px;
+      left: 12px;
+      bottom: 72px;
+      width: 245px;
       background: var(--panel-bg);
       border: 1px solid rgba(212, 175, 55, 0.5);
       border-radius: 12px;
@@ -242,16 +299,16 @@
     }
 
     .left-cards-panel.collapsed {
-      transform: translateX(-285px);
+      transform: translateX(-265px);
     }
 
     .left-panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 12px;
+      padding: 6px 10px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.3);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 800;
       letter-spacing: 0.5px;
       color: var(--gold-light);
@@ -261,14 +318,14 @@
     .left-panel-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 8px;
+      padding: 7px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .left-panel-scroll::-webkit-scrollbar {
-      width: 5px;
+      width: 4px;
     }
 
     .left-panel-scroll::-webkit-scrollbar-thumb {
@@ -278,28 +335,27 @@
 
     .show-left-panel-btn {
       position: fixed;
-      top: 108px;
-      left: 14px;
+      top: 94px;
+      left: 12px;
       z-index: 14;
       background: var(--panel-bg);
       border: 1px solid var(--gold);
       color: var(--gold-light);
-      padding: 7px 12px;
+      padding: 6px 10px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
     }
 
     .p2d-box {
       background: rgba(0, 0, 0, 0.42);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9px;
-      padding: 7px 9px;
+      border-radius: 8px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .p2d-box.is-me {
@@ -316,7 +372,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
       gap: 4px;
     }
@@ -324,15 +380,15 @@
     .p2d-name {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .color-dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       display: inline-block;
       border: 1px solid #fff;
@@ -343,17 +399,17 @@
       background: #111;
       border: 1px solid rgba(212, 175, 55, 0.55);
       color: var(--gold-light);
-      padding: 1px 7px;
+      padding: 1px 6px;
       border-radius: 10px;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 800;
     }
 
     .p2d-subhand {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding-top: 4px;
+      gap: 3px;
+      padding-top: 3px;
       border-top: 1px dashed rgba(255, 255, 255, 0.12);
     }
 
@@ -366,30 +422,29 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       color: #ced4da;
     }
 
     .mini-cards-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px;
     }
 
     .mini-card {
-      width: 34px;
-      height: 48px;
+      width: 30px;
+      height: 42px;
       background: #ffffff;
-      border-radius: 5px;
+      border-radius: 4px;
       border: 1px solid #adb5bd;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       line-height: 1.05;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
     }
 
     .mini-card.red { color: #c92a2a; }
@@ -407,9 +462,9 @@
     }
 
     .mini-tag {
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 4px;
-      font-size: 0.68rem;
+      font-size: 0.64rem;
       font-weight: 800;
       text-transform: uppercase;
     }
@@ -420,55 +475,43 @@
     .tag-bj { background: var(--gold); color: #111; }
     .tag-ready { background: #1971c2; color: #fff; }
 
+    /* Joystick táctil móvil en horizontal */
+    #mobileJoystickZone {
+      position: fixed;
+      bottom: 68px;
+      right: 18px;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(212, 175, 55, 0.55);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    #mobileJoystickKnob {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(212, 175, 55, 0.8);
+      border: 2px solid #fff;
+      pointer-events: none;
+    }
+
     /* Pie de controles */
     footer {
-      background: linear-gradient(0deg, rgba(6, 15, 11, 0.95) 0%, rgba(6, 15, 11, 0.75) 100%);
+      background: linear-gradient(0deg, rgba(6, 15, 11, 0.95) 0%, rgba(6, 15, 11, 0.76) 100%);
       border-top: 1px solid rgba(212, 175, 55, 0.45);
-      padding: 9px 16px 12px;
+      padding: 8px 14px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       backdrop-filter: blur(6px);
     }
-
-    .chips-rack {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .chip {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 4px dashed #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.84rem;
-      color: #fff;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 0 0 3px rgba(0, 0, 0, 0.25);
-      transition: transform 0.15s, opacity 0.2s;
-    }
-
-    .chip:hover:not(:disabled) {
-      transform: translateY(-4px) scale(1.07);
-    }
-
-    .chip:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
-    .chip-5 { background: #c92a2a; }
-    .chip-25 { background: #2b8a3e; }
-    .chip-100 { background: #212529; border-color: var(--gold-light); }
-    .chip-500 { background: #5f3dc4; border-color: var(--gold-light); }
 
     .actions-bar {
       display: flex;
@@ -479,11 +522,11 @@
     }
 
     .btn-action {
-      padding: 9px 16px;
+      padding: 8px 16px;
       border: none;
       border-radius: 8px;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -512,7 +555,7 @@
 
     .wait-note {
       color: var(--gold-light);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       padding: 4px 10px;
     }
@@ -526,7 +569,7 @@
       align-items: center;
       justify-content: center;
       z-index: 100;
-      padding: 16px;
+      padding: 12px;
       backdrop-filter: blur(5px);
       pointer-events: auto;
     }
@@ -539,11 +582,11 @@
       background: #102419;
       border: 2px solid var(--gold);
       border-radius: 14px;
-      max-width: 540px;
+      max-width: 580px;
       width: 100%;
-      padding: 22px;
+      padding: 18px 20px;
       color: #f8f9fa;
-      line-height: 1.45;
+      line-height: 1.4;
       max-height: 92vh;
       overflow-y: auto;
       box-shadow: 0 14px 44px rgba(0, 0, 0, 0.8);
@@ -551,32 +594,33 @@
 
     .modal-content h2 {
       color: var(--gold-light);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.35);
-      padding-bottom: 8px;
+      padding-bottom: 6px;
       text-align: center;
-      font-size: 1.22rem;
+      font-size: 1.15rem;
     }
 
-    /* Personalizador de Avatar en el Lobby */
+    /* Personalizador de Avatar 3D en el Lobby */
     .avatar-customizer {
       display: flex;
-      gap: 16px;
+      gap: 14px;
       align-items: center;
       background: rgba(0, 0, 0, 0.38);
       border: 1px solid rgba(212, 175, 55, 0.4);
       border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
     }
 
     .avatar-preview-box {
       flex-shrink: 0;
-      width: 96px;
-      height: 112px;
+      width: 110px;
+      height: 126px;
       background: radial-gradient(circle, #1c4532 0%, #0b1f16 100%);
       border: 2px solid var(--gold);
       border-radius: 10px;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -586,31 +630,31 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .opt-label {
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       color: #adb5bd;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       display: block;
     }
 
     .face-selector {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
 
     .face-opt-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff;
-      padding: 5px 8px;
+      padding: 4px 8px;
       border-radius: 7px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
@@ -630,8 +674,8 @@
     }
 
     .color-swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.4);
       cursor: pointer;
@@ -645,17 +689,17 @@
     }
 
     .form-group {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .input-field {
       width: 100%;
-      padding: 9px 12px;
+      padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--gold);
       background: rgba(0, 0, 0, 0.5);
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       outline: none;
     }
@@ -664,26 +708,26 @@
       text-transform: uppercase;
       letter-spacing: 4px;
       text-align: center;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
     }
 
     .lobby-cards {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .lobby-box {
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(212, 175, 55, 0.35);
       border-radius: 10px;
-      padding: 12px;
+      padding: 10px;
     }
 
     .lobby-box h3 {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       color: var(--gold-light);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .join-row {
@@ -693,80 +737,96 @@
 
     .party-list {
       list-style: none;
-      margin: 10px 0;
+      margin: 8px 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .party-list li {
       background: rgba(0, 0, 0, 0.45);
-      padding: 7px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       border: 1px solid rgba(255, 255, 255, 0.12);
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
 
     .big-code-display {
-      font-size: 1.9rem;
+      font-size: 1.7rem;
       font-weight: 900;
       letter-spacing: 6px;
       color: var(--gold-light);
       background: rgba(0, 0, 0, 0.6);
       border: 2px dashed var(--gold);
-      padding: 8px;
+      padding: 6px;
       border-radius: 10px;
       text-align: center;
-      margin: 8px 0;
+      margin: 6px 0;
       cursor: pointer;
     }
 
     .modal-content ul.rules-list {
       margin-left: 20px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .modal-content ul.rules-list li {
-      margin-bottom: 6px;
-      font-size: 0.88rem;
+      margin-bottom: 5px;
+      font-size: 0.85rem;
     }
 
     .hidden {
       display: none !important;
     }
 
-    @media (max-width: 700px) {
+    /* Ajustes compactos para teléfonos en horizontal */
+    @media (max-height: 460px) {
       .left-cards-panel {
-        width: 215px;
-        top: 125px;
-        bottom: 120px;
+        top: 74px;
+        bottom: 52px;
+        width: 205px;
       }
-      .avatar-customizer {
-        flex-direction: column;
+      .controls-hint {
+        display: none;
       }
-      .chip {
-        width: 44px;
-        height: 44px;
-        font-size: 0.78rem;
+      footer {
+        padding: 5px 10px;
       }
       .btn-action {
-        padding: 8px 12px;
-        font-size: 0.78rem;
+        padding: 6px 12px;
+        font-size: 0.76rem;
       }
     }
   </style>
 </head>
 <body>
 
+  <!-- Overlay obligatorio de rotación horizontal en móviles -->
+  <div id="rotateDeviceOverlay">
+    <div class="phone-rotate-icon"></div>
+    <h2 style="color: var(--gold-light); font-size: 1.35rem;">Gira tu teléfono a horizontal</h2>
+    <p style="color: #ced4da; max-width: 320px; font-size: 0.95rem;">
+      Para jugar en primera persona, moverte y tocar tus fichas en la mesa, es obligatorio usar la pantalla en modo horizontal (Landscape).
+    </p>
+  </div>
+
+  <!-- Tooltip de ficha 3D en la mesa -->
+  <div id="chipTooltip">Apostar $25</div>
+
   <!-- Escena 3D -->
   <canvas id="canvas3d"></canvas>
 
+  <!-- Joystick virtual para teléfonos en horizontal -->
+  <div id="mobileJoystickZone">
+    <div id="mobileJoystickKnob"></div>
+  </div>
+
   <!-- Panel Izquierdo de Cartas 2D en Tiempo Real -->
-  <button class="show-left-panel-btn hidden" id="showLeftPanelBtn">🃏 Ver Cartas</button>
+  <button class="show-left-panel-btn hidden" id="showLeftPanelBtn">🃏 Cartas</button>
   <aside class="left-cards-panel" id="leftCardsPanel">
     <div class="left-panel-header">
       <span>🃏 Cartas en Mesa</span>
@@ -780,7 +840,7 @@
     <div>
       <header class="hud-interactive">
         <div class="brand-group">
-          <div class="brand">♠️ BLACKJACK 3D</div>
+          <div class="brand">♠️ BLACKJACK 3D FPS</div>
           <div class="room-pill hidden" id="roomPill" title="Clic para copiar código de sala">
             <span id="roomCodeBadge">SALA: ----</span>
             <span>•</span>
@@ -805,6 +865,7 @@
         </div>
 
         <div class="header-btns">
+          <button class="btn-small" id="seatSnapBtn" title="Volver frente a tu puesto (Tecla F)">🪑 Mi Puesto</button>
           <button class="btn-small" id="soundToggleBtn">🔊</button>
           <button class="btn-small" id="rulesBtn">📜 Reglas</button>
           <button class="btn-small" id="leaveLobbyBtn">🚪 Sala</button>
@@ -813,17 +874,13 @@
 
       <div class="top-subbar">
         <div class="status-banner" id="statusMessage">
-          Configura tu avatar y únete o crea una fiesta.
+          Configura tu avatar 3D y únete o crea una fiesta.
         </div>
 
         <div class="right-tools">
-          <div class="cam-controls hud-interactive" title="Arrastra en la mesa para girar la cámara libremente">
-            <button class="btn-small" id="camMySeatBtn">🎥 Mi Vista</button>
-            <button class="btn-small" id="camOverviewBtn">🦅 Mesa</button>
-            <button class="btn-small" id="camDealerBtn">👔 Crupier</button>
-          </div>
+          <span class="controls-hint">WASD: Mover • Shift: Correr • Click Der. + Arrastrar: Mirar</span>
 
-          <div class="quick-faces hud-interactive" title="Cambiar expresión de tu avatar en vivo">
+          <div class="quick-faces hud-interactive" title="Cambiar expresión de tu avatar 3D en vivo">
             <button class="face-quick-btn active" data-face="happy" title="Feliz">😄</button>
             <button class="face-quick-btn" data-face="sad" title="Triste">😢</button>
             <button class="face-quick-btn" data-face="angry" title="Enojado">😠</button>
@@ -834,18 +891,14 @@
     </div>
 
     <footer class="hud-interactive">
-      <!-- Controles de Apuesta -->
-      <div id="bettingControls" class="chips-rack hidden">
-        <button class="chip chip-5" data-val="5">$5</button>
-        <button class="chip chip-25" data-val="25">$25</button>
-        <button class="chip chip-100" data-val="100">$100</button>
-        <button class="chip chip-500" data-val="500">$500</button>
-      </div>
-
+      <!-- Controles de Apuesta (Las fichas se tocan directamente en 3D sobre tu puesto) -->
       <div id="bettingActions" class="actions-bar hidden">
+        <span style="font-size: 0.8rem; color: var(--gold-light); font-weight: 700;">
+          ✨ Haz clic en las fichas resaltadas de tu puesto para apostar:
+        </span>
         <button class="btn-action btn-secondary" id="clearBetBtn">Limpiar</button>
         <button class="btn-action btn-secondary" id="rebetBtn" disabled>Repetir</button>
-        <button class="btn-action btn-split" id="readyBetBtn" disabled>Listo</button>
+        <button class="btn-action btn-hit" id="readyBetBtn" disabled>✅ Listo</button>
         <button class="btn-action btn-deal hidden" id="hostDealBtn" disabled>▶ Repartir Mesa</button>
         <button class="btn-action btn-hit hidden" id="reloadBtn">Recargar $1,000</button>
       </div>
@@ -880,19 +933,19 @@
     </footer>
   </div>
 
-  <!-- MODAL DE LOBBY / PERSONALIZACIÓN DE AVATAR -->
+  <!-- MODAL DE LOBBY / PERSONALIZACIÓN DE AVATAR 3D -->
   <div class="modal-overlay open" id="lobbyModal">
     <div class="modal-content">
       <h2>♠️ Fiesta Blackjack 3D (1–5 Jugadores)</h2>
 
-      <!-- Personalizador de Avatar 2D -->
+      <!-- Personalizador de Avatar 3D -->
       <div class="avatar-customizer">
         <div class="avatar-preview-box">
-          <canvas id="avatarPreviewCanvas" width="128" height="150" style="width: 84px; height: 98px;"></canvas>
+          <canvas id="avatar3dPreviewCanvas" width="110" height="126"></canvas>
         </div>
         <div class="avatar-options">
           <div>
-            <span class="opt-label">Expresión de tu Avatar</span>
+            <span class="opt-label">Expresión de tu Avatar 3D</span>
             <div class="face-selector" id="lobbyFaceSelector">
               <button type="button" class="face-opt-btn selected" data-face="happy">😄 Feliz</button>
               <button type="button" class="face-opt-btn" data-face="sad">😢 Triste</button>
@@ -901,7 +954,7 @@
             </div>
           </div>
           <div>
-            <span class="opt-label">Color de tu Avatar</span>
+            <span class="opt-label">Color de tu Avatar 3D</span>
             <div class="color-selector" id="lobbyColorSelector">
               <div class="color-swatch selected" data-color="#2b8a3e" style="background:#2b8a3e;"></div>
               <div class="color-swatch" data-color="#1971c2" style="background:#1971c2;"></div>
@@ -926,7 +979,7 @@
         <div class="lobby-cards">
           <div class="lobby-box">
             <h3>👑 Crear Fiesta (Eres el Líder)</h3>
-            <p style="font-size: 0.82rem; color: #ced4da; margin-bottom: 8px;">
+            <p style="font-size: 0.8rem; color: #ced4da; margin-bottom: 6px;">
               Genera un código para hasta 4 amigos y empieza la mesa cuando quieras.
             </p>
             <button class="btn-action btn-deal" id="createPartyBtn" style="width: 100%;">Crear Sala Privada</button>
@@ -945,23 +998,23 @@
           </button>
         </div>
 
-        <p id="lobbyErrorMsg" style="color: #ff6b6b; font-size: 0.85rem; margin-top: 8px; text-align: center;"></p>
+        <p id="lobbyErrorMsg" style="color: #ff6b6b; font-size: 0.84rem; margin-top: 8px; text-align: center;"></p>
       </div>
 
       <!-- Paso 2: Sala de espera -->
       <div id="lobbyWaitingView" class="hidden">
-        <p style="text-align: center; font-size: 0.86rem; color: #ced4da;">
+        <p style="text-align: center; font-size: 0.84rem; color: #ced4da;">
           Código de fiesta (máximo 5 jugadores):
         </p>
         <div class="big-code-display" id="lobbyBigCode" title="Clic para copiar">----</div>
-        <p id="copyFeedback" style="text-align: center; font-size: 0.78rem; color: var(--gold-light); min-height: 16px;"></p>
+        <p id="copyFeedback" style="text-align: center; font-size: 0.76rem; color: var(--gold-light); min-height: 15px;"></p>
 
         <ul class="party-list" id="lobbyPlayersList"></ul>
 
         <button class="btn-action btn-deal hidden" id="hostStartTableBtn" style="width: 100%; margin-top: 6px;">
           ▶ Empezar Mesa Ahora
         </button>
-        <p id="guestLobbyWaitText" class="hidden" style="text-align: center; color: var(--gold-light); font-weight: 600; margin-top: 8px; font-size: 0.9rem;">
+        <p id="guestLobbyWaitText" class="hidden" style="text-align: center; color: var(--gold-light); font-weight: 600; margin-top: 8px; font-size: 0.86rem;">
           Esperando a que el líder de la fiesta empiece la mesa...
         </p>
         <button class="btn-action btn-secondary" id="cancelLobbyBtn" style="width: 100%; margin-top: 8px;">
@@ -974,23 +1027,50 @@
   <!-- MODAL DE REGLAS -->
   <div class="modal-overlay" id="rulesModal">
     <div class="modal-content">
-      <h2>Reglas Oficiales y Controles 3D</h2>
+      <h2>Controles Primera Persona y Reglas Oficiales</h2>
       <ul class="rules-list">
-        <li><strong>Cámara Libre 3D:</strong> Arrastra con el ratón o el dedo para girar alrededor de la mesa y usa la rueda para acercar o alejar.</li>
-        <li><strong>Panel Izquierdo de Cartas:</strong> Muestra tus cartas y las de todos los demás jugadores en 2D para leerlas con claridad en cualquier ángulo.</li>
-        <li><strong>Multijugador (1–5):</strong> El líder de la sala inicia la mesa y lanza el reparto de cada ciclo cuando lo desee.</li>
+        <li><strong>Moverse en Primera Persona:</strong> Usa <strong>W, A, S, D</strong> para caminar por la sala y mantén <strong>Shift</strong> para correr.</li>
+        <li><strong>Mirar alrededor:</strong> Mantén presionado el <strong>Click Derecho</strong> y mueve el ratón. Pulsa <strong>🪑 Mi Puesto</strong> (o tecla <strong>F</strong>) para volver frente a tu asiento.</li>
+        <li><strong>Apostar con Fichas 3D:</strong> Haz <strong>Click Izquierdo</strong> directamente sobre las pilas de fichas resaltadas en tu puesto de la mesa y luego pulsa <strong>✅ Listo</strong> para iniciar la ronda.</li>
         <li><strong>Blackjack Natural:</strong> As + carta de valor 10 en las dos primeras cartas paga <strong>3:2</strong>.</li>
         <li><strong>Crupier:</strong> Pide con 16 o menos y se planta en todos los 17 (S17).</li>
-        <li><strong>Doblar (Double Down):</strong> Duplica tu apuesta inicial a cambio de 1 sola carta adicional.</li>
-        <li><strong>Dividir (Split):</strong> Separa parejas del mismo valor hasta en 4 manos (los Ases divididos reciben 1 carta por mano).</li>
-        <li><strong>Seguro (Insurance):</strong> Si el crupier muestra un As, puedes asegurar tu mano por la mitad de tu apuesta (paga 2:1).</li>
-        <li><strong>Rendirse (Surrender):</strong> Abandona tu mano inicial recuperando el 50% de lo apostado.</li>
+        <li><strong>Doblar / Dividir / Seguro / Rendirse:</strong> Todas las reglas oficiales de casino incluidas.</li>
       </ul>
       <button class="btn-action btn-deal" id="closeRulesBtn" style="width: 100%;">Entendido</button>
     </div>
   </div>
 
   <script>
+    // ==========================================
+    // DETECCIÓN DE MÓVIL Y BLOQUEO HORIZONTAL (LANDSCAPE)
+    // ==========================================
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+                           (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) < 900);
+
+    function checkMobileOrientation() {
+      const overlay = document.getElementById('rotateDeviceOverlay');
+      const joyZone = document.getElementById('mobileJoystickZone');
+      if (isMobileDevice) {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        overlay.style.display = isPortrait ? 'flex' : 'none';
+        joyZone.style.display = isPortrait ? 'none' : 'flex';
+      } else {
+        overlay.style.display = 'none';
+        joyZone.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('resize', checkMobileOrientation);
+    window.addEventListener('orientationchange', checkMobileOrientation);
+    checkMobileOrientation();
+
+    // Intentar bloquear en landscape al tocar la pantalla en móvil
+    document.addEventListener('touchstart', () => {
+      if (isMobileDevice && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    }, { once: true });
+
     // ==========================================
     // AUDIO SINTETIZADO (Web Audio API)
     // ==========================================
@@ -1034,182 +1114,282 @@
     })();
 
     // ==========================================
-    // GENERADOR DE TEXTURAS 2D PARA AVATARES
+    // TEXTURAS PARA ROSTRO 3D Y ETIQUETA FLOTANTE
     // ==========================================
-    function drawAvatarToCanvas(canvas, color, faceType, name = '', balance = null, isHost = false) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+    function createHeadFaceTexture(faceType) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
 
-      const cx = w / 2;
-
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(cx, h - 10, 44, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Torso / Camisa
-      ctx.fillStyle = color;
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(cx - 46, h - 12);
-      ctx.quadraticCurveTo(cx - 46, h - 58, cx, h - 58);
-      ctx.quadraticCurveTo(cx + 46, h - 58, cx + 46, h - 12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Cuello blanco
-      ctx.fillStyle = '#f8f9fa';
-      ctx.beginPath();
-      ctx.moveTo(cx - 12, h - 56);
-      ctx.lineTo(cx, h - 34);
-      ctx.lineTo(cx + 12, h - 56);
-      ctx.closePath();
-      ctx.fill();
-
-      // Cabeza
-      const headY = h - 92;
-      const headR = 32;
+      // Base de piel en toda la esfera
       ctx.fillStyle = '#ffd8a8';
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(cx, headY, headR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(0, 0, 512, 256);
 
-      // Cabello
-      ctx.fillStyle = '#1a1b1e';
-      ctx.beginPath();
-      ctx.arc(cx, headY - 6, headR + 1, Math.PI * 1.05, Math.PI * 1.95);
-      ctx.fill();
+      // Sombras sutiles latero-inferiores
+      ctx.fillStyle = 'rgba(217, 155, 102, 0.25)';
+      ctx.fillRect(0, 190, 512, 66);
 
-      // Expresiones
+      // El centro delantero de la cabeza (+Z tras rotar -PI/2) está en u = 0.5 -> cx = 256, cy = 128
+      const cx = 256;
+      const cy = 132;
+
       ctx.lineCap = 'round';
-      ctx.strokeStyle = '#111';
-      ctx.fillStyle = '#111';
+      ctx.strokeStyle = '#111111';
+      ctx.fillStyle = '#111111';
 
       if (faceType === 'happy') {
-        ctx.lineWidth = 2.8;
+        // Cejas arqueadas alegres
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(cx - 12, headY - 8, 6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(cx - 26, cy - 22, 12, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(cx + 12, headY - 8, 6, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(cx + 26, cy - 22, 12, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
+        // Ojos felices
         ctx.beginPath();
-        ctx.arc(cx - 12, headY - 2, 3.5, 0, Math.PI * 2);
-        ctx.arc(cx + 12, headY - 2, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy - 8, 7, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 8, 7, 0, Math.PI * 2);
         ctx.fill();
 
+        // Brillo en los ojos
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(cx - 28, cy - 10, 2.3, 0, Math.PI * 2);
+        ctx.arc(cx + 24, cy - 10, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mejillas rosadas
         ctx.fillStyle = 'rgba(255, 107, 107, 0.45)';
         ctx.beginPath();
-        ctx.arc(cx - 19, headY + 6, 5, 0, Math.PI * 2);
-        ctx.arc(cx + 19, headY + 6, 5, 0, Math.PI * 2);
+        ctx.arc(cx - 42, cy + 8, 10, 0, Math.PI * 2);
+        ctx.arc(cx + 42, cy + 8, 10, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#fff';
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 2.6;
+        // Sonrisa amplia
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        ctx.arc(cx, headY + 6, 13, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.arc(cx, cy + 10, 26, 0.08 * Math.PI, 0.92 * Math.PI);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
       } else if (faceType === 'sad') {
-        ctx.lineWidth = 2.8;
+        // Cejas tristes
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(cx - 18, headY - 6);
-        ctx.lineTo(cx - 7, headY - 10);
-        ctx.moveTo(cx + 18, headY - 6);
-        ctx.lineTo(cx + 7, headY - 10);
+        ctx.moveTo(cx - 38, cy - 16);
+        ctx.lineTo(cx - 14, cy - 24);
+        ctx.moveTo(cx + 38, cy - 16);
+        ctx.lineTo(cx + 14, cy - 24);
         ctx.stroke();
 
+        // Ojos
         ctx.beginPath();
-        ctx.arc(cx - 12, headY - 1, 3.5, 0, Math.PI * 2);
-        ctx.arc(cx + 12, headY - 1, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy - 6, 7, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 6, 7, 0, Math.PI * 2);
         ctx.fill();
 
+        // Lágrima azul
         ctx.fillStyle = '#339af0';
         ctx.beginPath();
-        ctx.arc(cx + 16, headY + 7, 3, 0, Math.PI * 2);
+        ctx.arc(cx + 36, cy + 10, 6, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 3;
+        // Boca triste
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 5.5;
         ctx.beginPath();
-        ctx.arc(cx, headY + 19, 11, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.stroke();
-      } else if (faceType === 'angry') {
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 19, headY - 11);
-        ctx.lineTo(cx - 6, headY - 5);
-        ctx.moveTo(cx + 19, headY - 11);
-        ctx.lineTo(cx + 6, headY - 5);
+        ctx.arc(cx, cy + 36, 22, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
+      } else if (faceType === 'angry') {
+        // Cejas fruncidas en V
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 40, cy - 26);
+        ctx.lineTo(cx - 12, cy - 14);
+        ctx.moveTo(cx + 40, cy - 26);
+        ctx.lineTo(cx + 12, cy - 14);
+        ctx.stroke();
+
+        // Ojos rojos intensos
         ctx.fillStyle = '#c92a2a';
         ctx.beginPath();
-        ctx.arc(cx - 12, headY, 3.6, 0, Math.PI * 2);
-        ctx.arc(cx + 12, headY, 3.6, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy - 4, 7.5, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 4, 7.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 3;
+        // Boca apretada enojada
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 5.5;
         ctx.beginPath();
-        ctx.moveTo(cx - 11, headY + 14);
-        ctx.lineTo(cx - 4, headY + 11);
-        ctx.lineTo(cx + 4, headY + 11);
-        ctx.lineTo(cx + 11, headY + 14);
+        ctx.moveTo(cx - 24, cy + 26);
+        ctx.lineTo(cx - 8, cy + 19);
+        ctx.lineTo(cx + 8, cy + 19);
+        ctx.lineTo(cx + 24, cy + 26);
         ctx.stroke();
+
       } else {
-        ctx.lineWidth = 3;
+        // POKER FACE
+        ctx.lineWidth = 5.5;
         ctx.beginPath();
-        ctx.moveTo(cx - 18, headY - 8);
-        ctx.lineTo(cx - 6, headY - 8);
-        ctx.moveTo(cx + 6, headY - 8);
-        ctx.lineTo(cx + 18, headY - 8);
+        ctx.moveTo(cx - 38, cy - 20);
+        ctx.lineTo(cx - 14, cy - 20);
+        ctx.moveTo(cx + 14, cy - 20);
+        ctx.lineTo(cx + 38, cy - 20);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(cx - 12, headY - 1, 3.2, 0, Math.PI * 2);
-        ctx.arc(cx + 12, headY - 1, 3.2, 0, Math.PI * 2);
+        ctx.arc(cx - 26, cy - 6, 6.5, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 6, 6.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.moveTo(cx - 12, headY + 12);
-        ctx.lineTo(cx + 12, headY + 12);
+        ctx.moveTo(cx - 24, cy + 22);
+        ctx.lineTo(cx + 24, cy + 22);
         ctx.stroke();
       }
 
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createNameplateTexture(name, balance, isHost) {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 320, 96);
+
+      ctx.fillStyle = 'rgba(8, 18, 13, 0.88)';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(10, 10, 300, 76, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${isHost ? '👑 ' : ''}${name}`, 160, 44);
+
+      ctx.fillStyle = '#f3d46e';
+      ctx.font = 'bold 22px Segoe UI, sans-serif';
+      ctx.fillText(formatMoney(balance), 160, 74);
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    // ==========================================
+    // CONSTRUCTOR DE AVATAR 3D COMPLETO
+    // ==========================================
+    function build3DAvatarMesh(colorHex, faceType, name = '', balance = 1000, isHost = false) {
+      const group = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+      const darkPantsMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.7 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.45 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd8a8, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.75 });
+
+      // Piernas / Base inferior
+      const legGeo = new THREE.CylinderGeometry(0.065, 0.058, 0.48, 14);
+      const legL = new THREE.Mesh(legGeo, darkPantsMat);
+      legL.position.set(-0.09, 0.24, 0);
+      legL.castShadow = true;
+      const legR = new THREE.Mesh(legGeo, darkPantsMat);
+      legR.position.set(0.09, 0.24, 0);
+      legR.castShadow = true;
+      group.add(legL, legR);
+
+      // Torso 3D del color del avatar
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.54, 20), bodyMat);
+      torso.position.y = 0.74;
+      torso.castShadow = true;
+      group.add(torso);
+
+      // Detalle de cuello / camisa
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 16), whiteMat);
+      collar.position.y = 1.01;
+      group.add(collar);
+
+      // Brazos 3D (izquierdo y derecho)
+      const armGeo = new THREE.CylinderGeometry(0.052, 0.045, 0.42, 12);
+      const handGeo = new THREE.SphereGeometry(0.048, 12, 12);
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.23, 0.94, 0);
+      const lSleeve = new THREE.Mesh(armGeo, bodyMat);
+      lSleeve.position.y = -0.18;
+      lSleeve.castShadow = true;
+      const lHand = new THREE.Mesh(handGeo, skinMat);
+      lHand.position.y = -0.40;
+      leftArm.add(lSleeve, lHand);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.23, 0.94, 0);
+      const rSleeve = new THREE.Mesh(armGeo, bodyMat);
+      rSleeve.position.y = -0.18;
+      rSleeve.castShadow = true;
+      const rHand = new THREE.Mesh(handGeo, skinMat);
+      rHand.position.y = -0.40;
+      rightArm.add(rSleeve, rHand);
+
+      group.add(leftArm, rightArm);
+
+      // Cabeza 3D con textura facial dinámica
+      const headMat = new THREE.MeshStandardMaterial({
+        map: createHeadFaceTexture(faceType),
+        roughness: 0.6
+      });
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.165, 28, 24), headMat);
+      headMesh.position.y = 1.19;
+      headMesh.rotation.y = -Math.PI / 2; // Alinea u=0.5 hacia +Z (frente del avatar)
+      headMesh.castShadow = true;
+      group.add(headMesh);
+
+      // Cabello / Gorra 3D
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.171, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        hairMat
+      );
+      hairCap.position.set(0, 1.21, -0.01);
+      hairCap.rotation.x = -0.18;
+      group.add(hairCap);
+
+      // Etiqueta flotante 3D sobre la cabeza
+      let nameSprite = null;
       if (name) {
-        ctx.fillStyle = 'rgba(8, 18, 13, 0.9)';
-        ctx.strokeStyle = '#d4af37';
-        ctx.lineWidth = 2.5;
-        const boxW = w - 12;
-        const boxH = 42;
-        ctx.beginPath();
-        ctx.roundRect(6, 4, boxW, boxH, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 17px Segoe UI, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${isHost ? '👑 ' : ''}${name}`, cx, 23);
-
-        if (balance !== null) {
-          ctx.fillStyle = '#f3d46e';
-          ctx.font = 'bold 15px Segoe UI, sans-serif';
-          ctx.fillText(formatMoney(balance), cx, 41);
-        }
+        const nameTex = createNameplateTexture(name, balance, isHost);
+        const nameMat = new THREE.SpriteMaterial({ map: nameTex, transparent: true });
+        nameSprite = new THREE.Sprite(nameMat);
+        nameSprite.position.set(0, 1.56, 0);
+        nameSprite.scale.set(0.82, 0.25, 1);
+        group.add(nameSprite);
       }
+
+      group.userData = {
+        torso,
+        lSleeve,
+        rSleeve,
+        headMesh,
+        nameSprite,
+        leftArm,
+        rightArm,
+        legL,
+        legR
+      };
+
+      return group;
     }
 
     // ==========================================
@@ -1218,7 +1398,7 @@
     const MAX_PLAYERS = 5;
     const NUM_DECKS = 6;
     const RESHUFFLE_THRESHOLD = 75;
-    const PEER_PREFIX = 'bj-royale-3d-2026-';
+    const PEER_PREFIX = 'bj-royale-fps3d-2026-';
     const SUITS = [
       { symbol: '♠', color: '#1a1b1e', css: 'black' },
       { symbol: '♥', color: '#c92a2a', css: 'red' },
@@ -1247,7 +1427,7 @@
     let localSavedBalance = parseFloat(localStorage.getItem('bj_balance'));
     if (isNaN(localSavedBalance) || localSavedBalance <= 0) localSavedBalance = 1000;
 
-    let netMode = 'NONE';
+    let netMode = 'NONE'; // 'NONE' | 'SOLO' | 'HOST' | 'GUEST'
     let peer = null;
     let hostConn = null;
     let guestConns = {};
@@ -1262,13 +1442,52 @@
       seats: [],
       activeSeatIdx: 0,
       activeHandIdx: 0,
-      statusMessage: 'Configura tu avatar y únete o crea una fiesta.'
+      statusMessage: 'Configura tu avatar 3D y únete o crea una fiesta.'
     };
 
     let hostShoe = [];
 
     // ==========================================
-    // MOTOR 3D CON THREE.JS (MESA CORREGIDA)
+    // VISOR 3D DEL LOBBY PARA PERSONALIZAR AVATAR
+    // ==========================================
+    const LobbyPreview3D = (() => {
+      const canvas = document.getElementById('avatar3dPreviewCanvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(110, 126);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, 110 / 126, 0.1, 10);
+      camera.position.set(0, 1.02, 2.15);
+      camera.lookAt(0, 0.85, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const dir = new THREE.DirectionalLight(0xfff1d6, 0.9);
+      dir.position.set(1.5, 2.5, 2);
+      scene.add(dir);
+
+      let previewAvatar = build3DAvatarMesh(myAvatarColor, myAvatarFace);
+      scene.add(previewAvatar);
+
+      function update(color, face) {
+        scene.remove(previewAvatar);
+        previewAvatar = build3DAvatarMesh(color, face);
+        scene.add(previewAvatar);
+      }
+
+      function loop(now) {
+        requestAnimationFrame(loop);
+        if (document.getElementById('lobbyModal').classList.contains('open')) {
+          previewAvatar.rotation.y = Math.sin(now * 0.0018) * 0.45;
+          renderer.render(scene, camera);
+        }
+      }
+      requestAnimationFrame(loop);
+
+      return { update };
+    })();
+
+    // ==========================================
+    // MOTOR 3D PRINCIPAL (PRIMERA PERSONA + FICHAS INTERACTIVAS)
     // ==========================================
     const Scene3D = (() => {
       const canvas = document.getElementById('canvas3d');
@@ -1279,66 +1498,94 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x09130e);
-      scene.fog = new THREE.FogExp2(0x09130e, 0.08);
+      scene.background = new THREE.Color(0x0b1610);
+      scene.fog = new THREE.FogExp2(0x0b1610, 0.045);
 
-      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 40);
-      camera.position.set(0, 2.55, 3.35);
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 50);
+      camera.rotation.order = 'YXZ';
 
-      const controls = new THREE.OrbitControls(camera, canvas);
-      controls.target.set(0, 0.82, -0.35);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
-      controls.minDistance = 1.35;
-      controls.maxDistance = 6.2;
-      controls.maxPolarAngle = Math.PI / 2 - 0.06;
-      controls.update();
+      // Estado de cámara y movimiento en Primera Persona
+      const fpState = {
+        pos: new THREE.Vector3(0, 1.56, 1.85),
+        yaw: 0,
+        pitch: -0.34,
+        keys: {},
+        isRightMouseDown: false,
+        lastMouseX: 0,
+        lastMouseY: 0,
+        joyX: 0,
+        joyY: 0,
+        touchLookId: null,
+        lastTouchX: 0,
+        lastTouchY: 0,
+        lastNetSync: 0,
+        isMoving: false
+      };
 
-      // Iluminación
+      // Iluminación del salón del casino
       const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.65);
       scene.add(ambientLight);
 
-      const spotLight = new THREE.SpotLight(0xfff1d6, 1.15);
-      spotLight.position.set(0, 4.6, 0.5);
-      spotLight.angle = Math.PI / 3;
+      const spotLight = new THREE.SpotLight(0xfff1d6, 1.2);
+      spotLight.position.set(0, 4.8, 0.4);
+      spotLight.angle = Math.PI / 2.6;
       spotLight.penumbra = 0.45;
       spotLight.castShadow = true;
       spotLight.shadow.mapSize.width = 1024;
       spotLight.shadow.mapSize.height = 1024;
       scene.add(spotLight);
 
-      const rimLight = new THREE.PointLight(0xd4af37, 0.55, 8);
-      rimLight.position.set(0, 2.2, -2.5);
-      scene.add(rimLight);
+      const chandelierGlow = new THREE.PointLight(0xd4af37, 0.75, 14);
+      chandelierGlow.position.set(0, 3.2, -0.5);
+      scene.add(chandelierGlow);
 
-      // Suelo
+      // Suelo y paredes del salón VIP del casino (para orientarse al caminar en 1ra persona)
       const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(24, 24),
-        new THREE.MeshStandardMaterial({ color: 0x0b1912, roughness: 0.85 })
+        new THREE.PlaneGeometry(18, 18),
+        new THREE.MeshStandardMaterial({ color: 0x13261c, roughness: 0.85 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c120c, roughness: 0.75 });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.3 });
+
+      const roomHalf = 7.5;
+      const wallHeight = 4.2;
+      [
+        { pos: [0, wallHeight / 2, -roomHalf], rotY: 0 },
+        { pos: [0, wallHeight / 2, roomHalf], rotY: Math.PI },
+        { pos: [-roomHalf, wallHeight / 2, 0], rotY: Math.PI / 2 },
+        { pos: [roomHalf, wallHeight / 2, 0], rotY: -Math.PI / 2 }
+      ].forEach(w => {
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(roomHalf * 2, wallHeight), wallMat);
+        wall.position.set(...w.pos);
+        wall.rotation.y = w.rotY;
+        scene.add(wall);
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(roomHalf * 2, 0.08, 0.08), goldTrimMat);
+        trim.position.set(w.pos[0], 1.15, w.pos[2]);
+        trim.rotation.y = w.rotY;
+        scene.add(trim);
+      });
+
       // Constantes geométricas de la mesa
       const R = 1.85;
-      const BACK_DEPTH = 0.65; // Extensión trasera hacia el crupier (-Z)
+      const BACK_DEPTH = 0.65;
       const TABLE_CENTER_Z = -0.55;
       const SEAT_ANGLES = [56, 28, 0, -28, -56].map(d => (d * Math.PI) / 180);
       const BET_RADIUS = 1.48;
-      const CARD_RADIUS = 1.16;
-      const AVATAR_RADIUS = 2.22;
+      const CARD_RADIUS = 1.15;
+      const AVATAR_RADIUS = 2.25;
+      const FELT_TOP_Y = 0.818;
 
-      // Textura del tapete verde alineada exactamente con la geometría
       function createTableFeltTexture() {
         const c = document.createElement('canvas');
         c.width = 1024;
         c.height = 1024;
         const ctx = c.getContext('2d');
 
-        // Centro de la curva en coordenadas del canvas:
-        // vx = 0 -> px = 512
-        // vz = 0 -> py = (BACK_DEPTH / (R + BACK_DEPTH)) * 1024 = (0.65 / 2.50) * 1024 = 266.24
         const arcCenterX = 512;
         const arcCenterY = (BACK_DEPTH / (R + BACK_DEPTH)) * 1024;
 
@@ -1348,7 +1595,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 1024, 1024);
 
-        // Textos dorados en el centro del tapete
         ctx.save();
         ctx.fillStyle = 'rgba(243, 212, 110, 0.48)';
         ctx.font = 'bold 26px Georgia, serif';
@@ -1359,27 +1605,27 @@
         ctx.fillText('DEALER MUST STAND ON ALL 17 • INSURANCE PAYS 2 TO 1', arcCenterX, arcCenterY + 272);
         ctx.restore();
 
-        // Línea curva de Seguro (Insurance)
+        // Línea de seguro
         ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(arcCenterX, arcCenterY, 330, 0.14 * Math.PI, 0.86 * Math.PI);
         ctx.stroke();
 
-        // 5 círculos de apuesta en las coordenadas exactas donde caen las fichas 3D
+        // 5 círculos de apuesta
         SEAT_ANGLES.forEach((ang, i) => {
           const vx = Math.sin(ang) * BET_RADIUS;
           const vz = Math.cos(ang) * BET_RADIUS;
           const px = ((vx + R) / (2 * R)) * 1024;
           const py = ((vz + BACK_DEPTH) / (R + BACK_DEPTH)) * 1024;
 
-          ctx.strokeStyle = 'rgba(243, 212, 110, 0.8)';
+          ctx.strokeStyle = 'rgba(243, 212, 110, 0.85)';
           ctx.lineWidth = 5;
           ctx.beginPath();
           ctx.arc(px, py, 28, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(243, 212, 110, 0.55)';
+          ctx.fillStyle = 'rgba(243, 212, 110, 0.6)';
           ctx.font = 'bold 16px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(`P${i + 1}`, px, py + 6);
@@ -1390,52 +1636,45 @@
         return tex;
       }
 
-      // Construcción de la Mesa 3D (Semicircular hacia los jugadores +Z, recta atrás -Z)
+      // Mesa semicircular
       const tableGroup = new THREE.Group();
       scene.add(tableGroup);
 
       const tableShape = new THREE.Shape();
       tableShape.moveTo(R, 0);
-      // absarc counter-clockwise (false) de 0 a PI va por +Y -> tras rotateX(PI/2) va hacia +Z (jugadores)
       tableShape.absarc(0, 0, R, 0, Math.PI, false);
       tableShape.lineTo(-R, -BACK_DEPTH);
       tableShape.lineTo(R, -BACK_DEPTH);
       tableShape.closePath();
 
-      const extrudeSettings = {
+      const tableGeo = new THREE.ExtrudeGeometry(tableShape, {
         depth: 0.08,
         bevelEnabled: true,
         bevelSegments: 2,
         steps: 1,
         bevelSize: 0.015,
         bevelThickness: 0.015
-      };
-      const tableGeo = new THREE.ExtrudeGeometry(tableShape, extrudeSettings);
+      });
       tableGeo.rotateX(Math.PI / 2);
 
-      // Mapear UVs de la cara superior al tapete
       const posAttr = tableGeo.attributes.position;
       const uvAttr = tableGeo.attributes.uv;
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i);
         const vz = posAttr.getZ(i);
-        const u = (vx + R) / (2 * R);
-        const v = 1 - (vz + BACK_DEPTH) / (R + BACK_DEPTH);
-        uvAttr.setXY(i, u, v);
+        uvAttr.setXY(i, (vx + R) / (2 * R), 1 - (vz + BACK_DEPTH) / (R + BACK_DEPTH));
       }
 
-      const feltMat = new THREE.MeshStandardMaterial({
-        map: createTableFeltTexture(),
-        roughness: 0.82,
-        metalness: 0.05
-      });
-      const tableTop = new THREE.Mesh(tableGeo, feltMat);
+      const tableTop = new THREE.Mesh(
+        tableGeo,
+        new THREE.MeshStandardMaterial({ map: createTableFeltTexture(), roughness: 0.82, metalness: 0.05 })
+      );
       tableTop.position.set(0, 0.80, TABLE_CENTER_Z);
       tableTop.receiveShadow = true;
       tableTop.castShadow = true;
       tableGroup.add(tableTop);
 
-      // Riel acolchado de cuero abrazando exactamente el semicírculo de los jugadores (+Z)
+      // Riel acolchado de cuero
       const railGeo = new THREE.TorusGeometry(R + 0.035, 0.075, 16, 56, Math.PI);
       railGeo.rotateX(Math.PI / 2);
       const railMat = new THREE.MeshStandardMaterial({ color: 0x24140d, roughness: 0.42 });
@@ -1444,16 +1683,10 @@
       railMesh.castShadow = true;
       tableGroup.add(railMesh);
 
-      // Borde trasero de madera detrás del crupier
-      const backTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(R * 2 + 0.14, 0.12, 0.09),
-        railMat
-      );
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(R * 2 + 0.14, 0.12, 0.09), railMat);
       backTrim.position.set(0, 0.78, TABLE_CENTER_Z - BACK_DEPTH - 0.03);
-      backTrim.castShadow = true;
       tableGroup.add(backTrim);
 
-      // Pedestal central de madera
       const baseMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.65, 0.88, 0.74, 24),
         new THREE.MeshStandardMaterial({ color: 0x2b170e, roughness: 0.55 })
@@ -1462,7 +1695,7 @@
       baseMesh.castShadow = true;
       tableGroup.add(baseMesh);
 
-      // Zapato de 6 barajas (Card Shoe) en el lado izquierdo del crupier
+      // Zapato de 6 barajas
       const SHOE_POS = new THREE.Vector3(-0.78, 0.82, -0.94);
       const shoeGroup = new THREE.Group();
       shoeGroup.position.copy(SHOE_POS);
@@ -1472,9 +1705,7 @@
         new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.25, metalness: 0.3 })
       );
       shoeBox.position.y = 0.045;
-      shoeBox.castShadow = true;
       shoeGroup.add(shoeBox);
-
       const shoeDeck = new THREE.Mesh(
         new THREE.BoxGeometry(0.13, 0.07, 0.26),
         new THREE.MeshStandardMaterial({ color: 0xf8f9fa })
@@ -1484,15 +1715,15 @@
       tableGroup.add(shoeGroup);
 
       // Bandeja de fichas del crupier
-      const rackMesh = new THREE.Mesh(
+      const dealerRack = new THREE.Mesh(
         new THREE.BoxGeometry(0.56, 0.035, 0.18),
         new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.4 })
       );
-      rackMesh.position.set(0, 0.825, -1.06);
-      tableGroup.add(rackMesh);
+      dealerRack.position.set(0, 0.825, -1.06);
+      tableGroup.add(dealerRack);
 
       // ==========================================
-      // CRUPIER CON TRAJE ARTICULADO EN 3D
+      // CRUPIER CON TRAJE EN 3D
       // ==========================================
       const dealerGroup = new THREE.Group();
       dealerGroup.position.set(0, 0.80, -1.48);
@@ -1554,22 +1785,17 @@
       function buildDealerArm(sideSign) {
         const pivot = new THREE.Group();
         pivot.position.set(sideSign * 0.25, 0.49, 0);
-
         const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.36, 12), suitMat);
         sleeve.position.set(0, -0.15, 0.12);
         sleeve.rotation.x = -Math.PI / 3.2;
-        sleeve.castShadow = true;
         pivot.add(sleeve);
-
         const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.035, 12), whiteShirtMat);
         cuff.position.set(0, -0.29, 0.28);
         cuff.rotation.x = -Math.PI / 3.2;
         pivot.add(cuff);
-
         const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), skinMat);
         hand.position.set(0, -0.32, 0.32);
         pivot.add(hand);
-
         dealerGroup.add(pivot);
         return pivot;
       }
@@ -1578,10 +1804,9 @@
       const dealerLeftArm = buildDealerArm(1);
 
       // ==========================================
-      // CARTAS 3D Y FICHAS 3D
+      // CARTAS 3D Y FICHAS 3D INTERACTIVAS EN TU PUESTO
       // ==========================================
       const cardTextureCache = {};
-
       function getCardFrontTexture(rank, suit, color) {
         const key = `${rank}_${suit}`;
         if (cardTextureCache[key]) return cardTextureCache[key];
@@ -1593,7 +1818,6 @@
 
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, 256, 356);
-
         ctx.strokeStyle = '#ced4da';
         ctx.lineWidth = 8;
         ctx.strokeRect(4, 4, 248, 348);
@@ -1628,23 +1852,18 @@
         c.width = 256;
         c.height = 356;
         const ctx = c.getContext('2d');
-
         ctx.fillStyle = '#8b1e1e';
         ctx.fillRect(0, 0, 256, 356);
-
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 14;
         ctx.strokeRect(10, 10, 236, 336);
-
         ctx.strokeStyle = '#d4af37';
         ctx.lineWidth = 4;
         ctx.strokeRect(24, 24, 208, 308);
-
         ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
         ctx.font = 'bold 72px serif';
         ctx.textAlign = 'center';
         ctx.fillText('♠', 128, 202);
-
         return new THREE.CanvasTexture(c);
       })();
 
@@ -1664,13 +1883,56 @@
         return mesh;
       }
 
-      const chipMaterials = {
+      // Textura superior con número para las fichas 3D
+      function createChipTopTexture(denom, bgHex, borderHex) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = bgHex;
+        ctx.beginPath();
+        ctx.arc(64, 64, 62, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 10;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.arc(64, 64, 50, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`$${denom}`, 64, 66);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const chipSideMats = {
         5: new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.35 }),
         25: new THREE.MeshStandardMaterial({ color: 0x2b8a3e, roughness: 0.35 }),
         100: new THREE.MeshStandardMaterial({ color: 0x212529, roughness: 0.35 }),
         500: new THREE.MeshStandardMaterial({ color: 0x5f3dc4, roughness: 0.35 })
       };
-      const chipGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 20);
+      const chipTopMats = {
+        5: new THREE.MeshStandardMaterial({ map: createChipTopTexture(5, '#c92a2a', '#ffffff'), roughness: 0.35 }),
+        25: new THREE.MeshStandardMaterial({ map: createChipTopTexture(25, '#2b8a3e', '#ffffff'), roughness: 0.35 }),
+        100: new THREE.MeshStandardMaterial({ map: createChipTopTexture(100, '#212529', '#f3d46e'), roughness: 0.35 }),
+        500: new THREE.MeshStandardMaterial({ map: createChipTopTexture(500, '#5f3dc4', '#f3d46e'), roughness: 0.35 })
+      };
+      const chipGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 24);
+
+      function makeChipMesh(denom) {
+        const mats = [chipSideMats[denom], chipTopMats[denom], chipSideMats[denom]];
+        const m = new THREE.Mesh(chipGeo, mats);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        return m;
+      }
 
       function breakdownChips(amount) {
         const list = [];
@@ -1684,16 +1946,13 @@
         return list;
       }
 
-      // Coordenadas exactas sobre la superficie del tapete (Y = 0.818)
-      const FELT_TOP_Y = 0.818;
-
       function getSeatCoords(seatIdx) {
         const ang = SEAT_ANGLES[seatIdx] || 0;
         return {
           angle: ang,
           cardCenter: new THREE.Vector3(Math.sin(ang) * CARD_RADIUS, FELT_TOP_Y, TABLE_CENTER_Z + Math.cos(ang) * CARD_RADIUS),
           betPos: new THREE.Vector3(Math.sin(ang) * BET_RADIUS, FELT_TOP_Y, TABLE_CENTER_Z + Math.cos(ang) * BET_RADIUS),
-          avatarPos: new THREE.Vector3(Math.sin(ang) * AVATAR_RADIUS, 1.25, TABLE_CENTER_Z + Math.cos(ang) * AVATAR_RADIUS)
+          avatarPos: new THREE.Vector3(Math.sin(ang) * AVATAR_RADIUS, 0, TABLE_CENTER_Z + Math.cos(ang) * AVATAR_RADIUS)
         };
       }
 
@@ -1720,10 +1979,99 @@
         };
       }
 
+      // Pilas de fichas resaltadas en tu puesto de la mesa (Interactivas con click)
+      const myRackGroup = new THREE.Group();
+      scene.add(myRackGroup);
+      const clickableChipMeshes = [];
+      const rackRings = [];
+
+      function rebuildMySeatChipRack(mySeatIdx, balance, isBettingPhase) {
+        while (myRackGroup.children.length > 0) {
+          myRackGroup.remove(myRackGroup.children[0]);
+        }
+        clickableChipMeshes.length = 0;
+        rackRings.length = 0;
+
+        if (mySeatIdx < 0 || !isBettingPhase) return;
+
+        const { angle, betPos } = getSeatCoords(mySeatIdx);
+        const rightVec = new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle));
+        const backVec = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+
+        const denoms = [5, 25, 100, 500];
+        denoms.forEach((denom, idx) => {
+          const canAfford = balance >= denom;
+          const stackPos = betPos.clone()
+            .addScaledVector(rightVec, (idx - 1.5) * 0.13)
+            .addScaledVector(backVec, 0.19);
+
+          // Aro brillante resaltado bajo cada pila de fichas de tu puesto
+          const ringGeo = new THREE.RingGeometry(0.056, 0.072, 28);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: canAfford ? 0xf3d46e : 0x495057,
+            transparent: true,
+            opacity: canAfford ? 0.9 : 0.25,
+            side: THREE.DoubleSide
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.set(stackPos.x, FELT_TOP_Y + 0.002, stackPos.z);
+          myRackGroup.add(ring);
+          rackRings.push({ ring, canAfford });
+
+          // Pila de 4 fichas 3D clicables
+          const stackCount = canAfford ? 4 : 1;
+          for (let c = 0; c < stackCount; c++) {
+            const chip = makeChipMesh(denom);
+            chip.position.set(stackPos.x, FELT_TOP_Y + 0.007 + c * 0.015, stackPos.z);
+            chip.rotation.y = angle;
+            chip.userData = { denom, canAfford, baseY: chip.position.y };
+            myRackGroup.add(chip);
+            if (canAfford) {
+              clickableChipMeshes.push(chip);
+            }
+          }
+        });
+      }
+
+      // Raycaster para detectar hover y clic en las fichas resaltadas de mi puesto
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      const chipTooltip = document.getElementById('chipTooltip');
+      let hoveredChipDenom = null;
+
+      function updateChipHover(clientX, clientY) {
+        if (clickableChipMeshes.length === 0) {
+          hoveredChipDenom = null;
+          chipTooltip.style.display = 'none';
+          canvas.style.cursor = fpState.isRightMouseDown ? 'grabbing' : 'default';
+          return;
+        }
+        pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const hits = raycaster.intersectObjects(clickableChipMeshes, false);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          hoveredChipDenom = hitObj.userData.denom;
+          chipTooltip.textContent = `Clic para apostar $${hoveredChipDenom}`;
+          chipTooltip.style.left = `${clientX}px`;
+          chipTooltip.style.top = `${clientY}px`;
+          chipTooltip.style.display = 'block';
+          canvas.style.cursor = 'pointer';
+        } else {
+          hoveredChipDenom = null;
+          chipTooltip.style.display = 'none';
+          canvas.style.cursor = fpState.isRightMouseDown ? 'grabbing' : 'default';
+        }
+      }
+
+      // Contenedores dinámicos
       const dynamicGroup = new THREE.Group();
       scene.add(dynamicGroup);
 
-      const avatarSprites = {};
+      const avatarMeshes = {}; // seatId -> { group, lastVisualKey, targetPos, targetYaw }
       const seatChipMeshes = [[], [], [], [], []];
       const seatCardMeshes = [[], [], [], [], []];
       let dealerCardMeshes = [];
@@ -1803,7 +2151,7 @@
       }
 
       function rebuildChipStack(seatIdx, amount, animateAdded = false) {
-        const { betPos, avatarPos } = getSeatCoords(seatIdx);
+        const { angle, betPos } = getSeatCoords(seatIdx);
         const existing = seatChipMeshes[seatIdx];
         const denoms = breakdownChips(amount);
 
@@ -1811,34 +2159,35 @@
           existing.forEach(m => dynamicGroup.remove(m));
           seatChipMeshes[seatIdx] = [];
           denoms.forEach((d, idx) => {
-            const m = new THREE.Mesh(chipGeo, chipMaterials[d]);
-            m.castShadow = true;
-            m.receiveShadow = true;
+            const m = makeChipMesh(d);
             m.position.set(betPos.x, FELT_TOP_Y + 0.007 + idx * 0.015, betPos.z);
+            m.rotation.y = angle;
             dynamicGroup.add(m);
             seatChipMeshes[seatIdx].push(m);
           });
           return;
         }
 
+        const rightVec = new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle));
+        const backVec = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+
         for (let idx = existing.length; idx < denoms.length; idx++) {
           const d = denoms[idx];
-          const m = new THREE.Mesh(chipGeo, chipMaterials[d]);
-          m.castShadow = true;
-          m.receiveShadow = true;
+          const m = makeChipMesh(d);
           dynamicGroup.add(m);
           seatChipMeshes[seatIdx].push(m);
 
           const targetY = FELT_TOP_Y + 0.007 + idx * 0.015;
-          const startPos = new THREE.Vector3(avatarPos.x, 1.05, avatarPos.z);
+          const startPos = betPos.clone().addScaledVector(backVec, 0.22).add(new THREE.Vector3(0, 0.06, 0));
           const endPos = new THREE.Vector3(betPos.x, targetY, betPos.z);
           const delay = (idx - existing.length) * 0.04;
 
           m.position.copy(startPos);
-          addTween(0.32, (t) => {
+          m.rotation.y = angle;
+          addTween(0.30, (t) => {
             const e = easeOutCubic(t);
             m.position.lerpVectors(startPos, endPos, e);
-            m.position.y += Math.sin(t * Math.PI) * 0.22;
+            m.position.y += Math.sin(t * Math.PI) * 0.16;
           }, () => {
             m.position.copy(endPos);
           }, delay);
@@ -1848,45 +2197,64 @@
       let prevSnapshot = null;
 
       function syncVisuals(state) {
-        // 1. Avatares 2D en 3D
+        const myIdx = state.seats.findIndex(s => s.id === mySeatId);
+        const me = myIdx !== -1 ? state.seats[myIdx] : null;
+
+        // Actualizar fichas resaltadas interactivas en mi puesto
+        rebuildMySeatChipRack(myIdx, me ? me.balance : 0, state.phase === 'BETTING');
+
+        // 1. Actualizar Avatares 3D en el espacio
         const activeIds = new Set(state.seats.map(s => s.id));
-        Object.keys(avatarSprites).forEach(id => {
+        Object.keys(avatarMeshes).forEach(id => {
           if (!activeIds.has(id)) {
-            dynamicGroup.remove(avatarSprites[id].sprite);
-            delete avatarSprites[id];
+            dynamicGroup.remove(avatarMeshes[id].group);
+            delete avatarMeshes[id];
           }
         });
 
         state.seats.forEach((seat, sIdx) => {
-          const { avatarPos } = getSeatCoords(sIdx);
-          const key = `${seat.name}|${seat.balance}|${seat.avatarColor}|${seat.avatarFace}|${seat.isHost}`;
+          const { angle, avatarPos } = getSeatCoords(sIdx);
+          const defaultYaw = angle + Math.PI; // Mirando hacia la mesa
+          const targetX = typeof seat.posX === 'number' ? seat.posX : avatarPos.x;
+          const targetZ = typeof seat.posZ === 'number' ? seat.posZ : avatarPos.z;
+          const targetYaw = typeof seat.yaw === 'number' ? seat.yaw : defaultYaw;
 
-          if (!avatarSprites[seat.id]) {
-            const c = document.createElement('canvas');
-            c.width = 256;
-            c.height = 300;
-            const tex = new THREE.CanvasTexture(c);
-            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-            const sprite = new THREE.Sprite(mat);
-            sprite.scale.set(0.76, 0.89, 1);
-            dynamicGroup.add(sprite);
-            avatarSprites[seat.id] = { sprite, canvas: c, texture: tex, lastKey: '' };
+          const visualKey = `${seat.name}|${seat.balance}|${seat.avatarColor}|${seat.avatarFace}|${seat.isHost}`;
+
+          if (!avatarMeshes[seat.id]) {
+            const meshGroup = build3DAvatarMesh(seat.avatarColor, seat.avatarFace, seat.name, seat.balance, seat.isHost);
+            meshGroup.position.set(targetX, 0, targetZ);
+            meshGroup.rotation.y = targetYaw;
+            dynamicGroup.add(meshGroup);
+            avatarMeshes[seat.id] = {
+              group: meshGroup,
+              lastVisualKey: visualKey,
+              targetPos: new THREE.Vector3(targetX, 0, targetZ),
+              targetYaw
+            };
+          } else {
+            const entry = avatarMeshes[seat.id];
+            entry.targetPos.set(targetX, 0, targetZ);
+            entry.targetYaw = targetYaw;
+
+            if (entry.lastVisualKey !== visualKey) {
+              const oldPos = entry.group.position.clone();
+              const oldRot = entry.group.rotation.y;
+              dynamicGroup.remove(entry.group);
+              const newGroup = build3DAvatarMesh(seat.avatarColor, seat.avatarFace, seat.name, seat.balance, seat.isHost);
+              newGroup.position.copy(oldPos);
+              newGroup.rotation.y = oldRot;
+              dynamicGroup.add(newGroup);
+              entry.group = newGroup;
+              entry.lastVisualKey = visualKey;
+            }
           }
 
-          const entry = avatarSprites[seat.id];
-          entry.sprite.position.copy(avatarPos);
-
-          const isTurn = (state.phase === 'PLAYER_TURN' && state.activeSeatIdx === sIdx);
-          entry.sprite.scale.set(isTurn ? 0.85 : 0.76, isTurn ? 0.99 : 0.89, 1);
-
-          if (entry.lastKey !== key) {
-            drawAvatarToCanvas(entry.canvas, seat.avatarColor, seat.avatarFace, seat.name, seat.balance, seat.isHost);
-            entry.texture.needsUpdate = true;
-            entry.lastKey = key;
-          }
+          // En primera persona ocultamos nuestro propio cuerpo para que no tape la vista
+          avatarMeshes[seat.id].group.visible = (seat.id !== mySeatId);
         });
 
-        // 2. Fichas 3D
+        // 2. Fichas 3D apostadas
         for (let sIdx = 0; sIdx < MAX_PLAYERS; sIdx++) {
           const seat = state.seats[sIdx];
           if (!seat) {
@@ -1988,30 +2356,262 @@
         prevSnapshot = JSON.parse(JSON.stringify(state));
       }
 
-      function setCameraPreset(mode, mySeatIdx = 0) {
-        if (mode === 'OVERVIEW') {
-          camera.position.set(0, 3.25, 3.15);
-          controls.target.set(0, 0.80, -0.35);
-        } else if (mode === 'DEALER') {
-          camera.position.set(0, 1.85, 1.55);
-          controls.target.set(0, 1.15, -1.48);
-        } else {
-          const { angle } = getSeatCoords(mySeatIdx);
-          const rCam = 3.15;
-          camera.position.set(Math.sin(angle) * rCam, 2.25, TABLE_CENTER_Z + Math.cos(angle) * rCam);
-          controls.target.set(0, 0.88, -0.55);
-        }
-        controls.update();
+      // Colocar cámara en primera persona frente a mi puesto de la mesa
+      function snapToSeat(seatIdx = 0) {
+        const { angle, avatarPos } = getSeatCoords(seatIdx);
+        fpState.pos.set(avatarPos.x, 1.54, avatarPos.z);
+        fpState.yaw = angle;
+        fpState.pitch = -0.38;
+        syncMyMovementToNetwork(true);
       }
 
+      function syncMyMovementToNetwork(force = false) {
+        if (netMode === 'NONE') return;
+        const now = performance.now();
+        if (!force && now - fpState.lastNetSync < 65) return;
+        fpState.lastNetSync = now;
+        // Avatar mira en la misma dirección hacia donde apunta la cámara (+Z del avatar = -Z de la cámara)
+        const avatarYaw = fpState.yaw + Math.PI;
+        sendIntentToHost({
+          type: 'MOVE_AVATAR',
+          posX: Number(fpState.pos.x.toFixed(3)),
+          posZ: Number(fpState.pos.z.toFixed(3)),
+          yaw: Number(avatarYaw.toFixed(3))
+        });
+      }
+
+      // ==========================================
+      // EVENTOS DE MOVIMIENTO WASD + SHIFT + CLICK DERECHO
+      // ==========================================
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        fpState.keys[e.code] = true;
+        if (e.code === 'KeyF') {
+          const idx = Math.max(0, gameState.seats.findIndex(s => s.id === mySeatId));
+          snapToSeat(idx);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        fpState.keys[e.code] = false;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 2) {
+          // Click derecho: activar rotación de cámara en primera persona
+          fpState.isRightMouseDown = true;
+          fpState.lastMouseX = e.clientX;
+          fpState.lastMouseY = e.clientY;
+          canvas.style.cursor = 'grabbing';
+        } else if (e.button === 0) {
+          // Click izquierdo: apostar haciendo clic en las fichas 3D resaltadas de mi puesto
+          updateChipHover(e.clientX, e.clientY);
+          if (hoveredChipDenom !== null && gameState.phase === 'BETTING') {
+            sendIntentToHost({ type: 'BET_ADD', amount: hoveredChipDenom });
+          }
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (fpState.isRightMouseDown) {
+          const dx = e.clientX - fpState.lastMouseX;
+          const dy = e.clientY - fpState.lastMouseY;
+          fpState.lastMouseX = e.clientX;
+          fpState.lastMouseY = e.clientY;
+
+          fpState.yaw -= dx * 0.0042;
+          fpState.pitch = THREE.MathUtils.clamp(fpState.pitch - dy * 0.0042, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+          syncMyMovementToNetwork(false);
+        } else {
+          updateChipHover(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 2) {
+          fpState.isRightMouseDown = false;
+          canvas.style.cursor = hoveredChipDenom !== null ? 'pointer' : 'default';
+        }
+      });
+
+      // Controles táctiles para móvil en horizontal (Mirar + Toque en fichas + Joystick)
+      canvas.addEventListener('touchstart', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          updateChipHover(t.clientX, t.clientY);
+          if (hoveredChipDenom !== null && gameState.phase === 'BETTING') {
+            sendIntentToHost({ type: 'BET_ADD', amount: hoveredChipDenom });
+          } else if (fpState.touchLookId === null) {
+            fpState.touchLookId = t.identifier;
+            fpState.lastTouchX = t.clientX;
+            fpState.lastTouchY = t.clientY;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === fpState.touchLookId) {
+            const dx = t.clientX - fpState.lastTouchX;
+            const dy = t.clientY - fpState.lastTouchY;
+            fpState.lastTouchX = t.clientX;
+            fpState.lastTouchY = t.clientY;
+            fpState.yaw -= dx * 0.0055;
+            fpState.pitch = THREE.MathUtils.clamp(fpState.pitch - dy * 0.0055, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+            syncMyMovementToNetwork(false);
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === fpState.touchLookId) {
+            fpState.touchLookId = null;
+          }
+        }
+      });
+
+      // Joystick virtual táctil
+      const joyZone = document.getElementById('mobileJoystickZone');
+      const joyKnob = document.getElementById('mobileJoystickKnob');
+      let joyTouchId = null;
+
+      joyZone.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+      }, { passive: true });
+
+      joyZone.addEventListener('touchmove', (e) => {
+        e.stopPropagation();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === joyTouchId) {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = 34;
+            let dx = t.clientX - cx;
+            let dy = t.clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+              dx = (dx / dist) * maxR;
+              dy = (dy / dist) * maxR;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            fpState.joyX = dx / maxR;
+            fpState.joyY = dy / maxR;
+          }
+        }
+      }, { passive: true });
+
+      joyZone.addEventListener('touchend', (e) => {
+        e.stopPropagation();
+        joyTouchId = null;
+        fpState.joyX = 0;
+        fpState.joyY = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      });
+
+      // Colisión contra la mesa y paredes del casino
+      function resolveCollisions(pos) {
+        // Paredes exteriores
+        const limit = roomHalf - 0.55;
+        pos.x = THREE.MathUtils.clamp(pos.x, -limit, limit);
+        pos.z = THREE.MathUtils.clamp(pos.z, -limit, limit);
+
+        // Colisión con la mesa semicircular (centro en 0, -0.55, radio 2.02)
+        const dx = pos.x;
+        const dz = pos.z - TABLE_CENTER_Z;
+        if (dz >= -0.78) {
+          const dist = Math.hypot(dx, dz);
+          const minTableR = 2.02;
+          if (dist < minTableR && dist > 0.001) {
+            pos.x = (dx / dist) * minTableR;
+            pos.z = TABLE_CENTER_Z + (dz / dist) * minTableR;
+          }
+        } else if (Math.abs(dx) < 2.0 && pos.z > -1.85 && pos.z < -0.55) {
+          pos.z = -1.85;
+        }
+      }
+
+      // Bucle principal de renderizado y física 60 FPS
       let lastTime = performance.now();
       function animateLoop(now) {
         requestAnimationFrame(animateLoop);
         const dt = Math.min((now - lastTime) / 1000, 0.1);
         lastTime = now;
 
+        // 1. Movimiento WASD + Shift en primera persona
+        let moveForward = 0;
+        let moveRight = 0;
+        if (fpState.keys['KeyW'] || fpState.keys['ArrowUp']) moveForward += 1;
+        if (fpState.keys['KeyS'] || fpState.keys['ArrowDown']) moveForward -= 1;
+        if (fpState.keys['KeyD'] || fpState.keys['ArrowRight']) moveRight += 1;
+        if (fpState.keys['KeyA'] || fpState.keys['ArrowLeft']) moveRight -= 1;
+
+        moveForward -= fpState.joyY;
+        moveRight += fpState.joyX;
+
+        const isRunning = !!(fpState.keys['ShiftLeft'] || fpState.keys['ShiftRight']);
+        const speed = isRunning ? 4.3 : 2.15;
+
+        if (Math.hypot(moveForward, moveRight) > 0.01) {
+          const len = Math.hypot(moveForward, moveRight);
+          moveForward /= len;
+          moveRight /= len;
+
+          const forwardVec = new THREE.Vector3(-Math.sin(fpState.yaw), 0, -Math.cos(fpState.yaw));
+          const rightVec = new THREE.Vector3(Math.cos(fpState.yaw), 0, -Math.sin(fpState.yaw));
+
+          fpState.pos.addScaledVector(forwardVec, moveForward * speed * dt);
+          fpState.pos.addScaledVector(rightVec, moveRight * speed * dt);
+          resolveCollisions(fpState.pos);
+          syncMyMovementToNetwork(false);
+        }
+
+        camera.position.copy(fpState.pos);
+        camera.rotation.y = fpState.yaw;
+        camera.rotation.x = fpState.pitch;
+
+        // 2. Pulso luminoso en los aros de las fichas resaltadas de mi puesto
+        rackRings.forEach((item, i) => {
+          if (item.canAfford) {
+            item.ring.material.opacity = 0.65 + Math.sin(now * 0.005 + i) * 0.3;
+          }
+        });
+
+        // 3. Interpolación suave y animación de caminata de los avatares 3D remotos
+        Object.values(avatarMeshes).forEach(entry => {
+          const g = entry.group;
+          if (!g.visible) return;
+          const prevX = g.position.x;
+          const prevZ = g.position.z;
+          g.position.lerp(entry.targetPos, Math.min(1, dt * 12));
+          g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, entry.targetYaw, Math.min(1, dt * 12));
+
+          const movedDist = Math.hypot(g.position.x - prevX, g.position.z - prevZ);
+          if (movedDist > 0.0015 && g.userData.legL) {
+            const swing = Math.sin(now * 0.014) * 0.45;
+            g.userData.legL.rotation.x = swing;
+            g.userData.legR.rotation.x = -swing;
+            g.userData.leftArm.rotation.x = -swing * 0.7;
+            g.userData.rightArm.rotation.x = swing * 0.7;
+          } else if (g.userData.legL) {
+            g.userData.legL.rotation.x = 0;
+            g.userData.legR.rotation.x = 0;
+            g.userData.leftArm.rotation.x = 0;
+            g.userData.rightArm.rotation.x = 0;
+          }
+        });
+
+        // 4. Respiración del crupier
         dealerHeadGroup.position.y = 0.69 + Math.sin(now * 0.0022) * 0.006;
 
+        // 5. Tweens de cartas y fichas
         for (let i = activeTweens.length - 1; i >= 0; i--) {
           const tw = activeTweens[i];
           tw.elapsed += dt;
@@ -2024,7 +2624,6 @@
           }
         }
 
-        controls.update();
         renderer.render(scene, camera);
       }
       requestAnimationFrame(animateLoop);
@@ -2035,7 +2634,7 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      return { syncVisuals, setCameraPreset };
+      return { syncVisuals, snapToSeat };
     })();
 
     // ==========================================
@@ -2128,12 +2727,10 @@
     }
 
     // ==========================================
-    // PERSONALIZACIÓN DE AVATAR Y PANEL IZQUIERDO
+    // PERSONALIZACIÓN DE AVATAR 3D Y PANEL IZQUIERDO
     // ==========================================
-    const avatarPreviewCanvas = document.getElementById('avatarPreviewCanvas');
-
     function refreshAvatarPreview() {
-      drawAvatarToCanvas(avatarPreviewCanvas, myAvatarColor, myAvatarFace);
+      LobbyPreview3D.update(myAvatarColor, myAvatarFace);
 
       document.querySelectorAll('#lobbyFaceSelector .face-opt-btn').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.face === myAvatarFace);
@@ -2181,7 +2778,6 @@
 
     refreshAvatarPreview();
 
-    // Botones de mostrar/ocultar panel izquierdo 2D
     const leftCardsPanel = document.getElementById('leftCardsPanel');
     const showLeftPanelBtn = document.getElementById('showLeftPanelBtn');
     document.getElementById('hideLeftPanelBtn').addEventListener('click', () => {
@@ -2247,11 +2843,11 @@
         }],
         activeSeatIdx: 0,
         activeHandIdx: 0,
-        statusMessage: 'Selecciona tus fichas y pulsa REPARTIR MESA.'
+        statusMessage: 'Haz clic en las fichas resaltadas de tu puesto y pulsa LISTO.'
       };
 
       lobbyModal.classList.remove('open');
-      Scene3D.setCameraPreset('MY_SEAT', 0);
+      Scene3D.snapToSeat(0);
       syncState();
     });
 
@@ -2302,7 +2898,7 @@
           };
 
           showWaitingLobbyView();
-          Scene3D.setCameraPreset('MY_SEAT', 0);
+          Scene3D.snapToSeat(0);
           syncState();
         });
 
@@ -2409,7 +3005,7 @@
             lobbyErrorMsg.textContent = '';
 
             const myIdx = gameState.seats.findIndex(s => s.id === mySeatId);
-            Scene3D.setCameraPreset('MY_SEAT', Math.max(0, myIdx));
+            Scene3D.snapToSeat(Math.max(0, myIdx));
 
             if (gameState.phase === 'LOBBY') {
               showWaitingLobbyView();
@@ -2495,7 +3091,7 @@
     document.getElementById('hostStartTableBtn').addEventListener('click', () => {
       if (netMode !== 'HOST') return;
       gameState.phase = 'BETTING';
-      gameState.statusMessage = 'Coloquen sus apuestas en el tapete. El líder puede repartir cuando quiera.';
+      gameState.statusMessage = 'Haz clic en las fichas resaltadas de tu puesto y pulsa LISTO.';
       lobbyModal.classList.remove('open');
       syncState('chip');
     });
@@ -2529,6 +3125,14 @@
       if (seatIdx === -1) return;
       const seat = gameState.seats[seatIdx];
 
+      if (msg.type === 'MOVE_AVATAR') {
+        if (typeof msg.posX === 'number') seat.posX = msg.posX;
+        if (typeof msg.posZ === 'number') seat.posZ = msg.posZ;
+        if (typeof msg.yaw === 'number') seat.yaw = msg.yaw;
+        syncState();
+        return;
+      }
+
       if (msg.type === 'UPDATE_AVATAR') {
         if (['happy', 'sad', 'angry', 'poker'].includes(msg.avatarFace)) {
           seat.avatarFace = msg.avatarFace;
@@ -2558,12 +3162,19 @@
           if (seat.currentBet === 0 && seat.lastBet > 0 && seat.balance >= seat.lastBet) {
             seat.balance -= seat.lastBet;
             seat.currentBet = seat.lastBet;
-            seat.betReady = true;
+            seat.betReady = false;
             syncState('chip');
           }
         } else if (msg.type === 'BET_READY') {
           if (seat.currentBet > 0) {
             seat.betReady = !seat.betReady;
+            // En Solo empieza al darle a Listo; en Multijugador empieza si todos los que apostaron están listos
+            const bettors = gameState.seats.filter(s => s.currentBet > 0);
+            const allReady = bettors.length > 0 && bettors.every(s => s.betReady);
+            if (netMode === 'SOLO' || allReady) {
+              startRound();
+              return;
+            }
             syncState('chip');
           }
         } else if (msg.type === 'RELOAD_BALANCE') {
@@ -2888,9 +3499,9 @@
       });
       if (hostShoe.length < RESHUFFLE_THRESHOLD) {
         buildAndShuffleShoe();
-        gameState.statusMessage = 'Zapato barajado de nuevo. Coloquen sus apuestas.';
+        gameState.statusMessage = 'Zapato barajado de nuevo. Toca las fichas de tu puesto y pulsa LISTO.';
       } else {
-        gameState.statusMessage = 'Nueva ronda: seleccionen sus fichas para apostar.';
+        gameState.statusMessage = 'Nueva ronda: toca las fichas resaltadas de tu puesto y pulsa LISTO.';
       }
       syncState('chip');
     });
@@ -2921,7 +3532,7 @@
 
       let html = '';
 
-      // 1. Bloque del Crupier
+      // 1. Crupier
       const dEval = evaluateHand(gameState.dealerHand);
       const dScore = gameState.dealerHand.length === 0
         ? '0'
@@ -2935,12 +3546,12 @@
           </div>
           ${gameState.dealerHand.length > 0
             ? `<div class="mini-cards-row">${renderMiniCardsHTML(gameState.dealerHand)}</div>`
-            : `<span style="font-size:0.74rem; color:#adb5bd;">Esperando reparto...</span>`
+            : `<span style="font-size:0.7rem; color:#adb5bd;">Esperando reparto...</span>`
           }
         </div>
       `;
 
-      // 2. Ordenar asientos para poner TU asiento primero y luego los demás
+      // 2. Tu asiento primero y luego los demás
       const indexedSeats = gameState.seats.map((s, idx) => ({ seat: s, idx }));
       indexedSeats.sort((a, b) => {
         if (a.seat.id === mySeatId) return -1;
@@ -2971,10 +3582,10 @@
               </div>
             `;
           } else {
-            bodyHTML = `<span style="font-size:0.74rem; color:#adb5bd;">Sin apuesta</span>`;
+            bodyHTML = `<span style="font-size:0.7rem; color:#adb5bd;">Sin apuesta</span>`;
           }
         } else if (seat.hands.length === 0) {
-          bodyHTML = `<span style="font-size:0.74rem; color:#adb5bd;">Observando ronda</span>`;
+          bodyHTML = `<span style="font-size:0.7rem; color:#adb5bd;">Observando ronda</span>`;
         } else {
           bodyHTML = seat.hands.map((hand, hIdx) => {
             const ev = evaluateHand(hand.cards);
@@ -3005,7 +3616,7 @@
                 <span class="color-dot" style="background:${seat.avatarColor};"></span>
                 <span>${FACE_EMOJI[seat.avatarFace] || '😄'} ${seat.name}${isMe ? ' (TÚ)' : ''}</span>
               </span>
-              <span style="color:var(--gold-light); font-size:0.75rem;">${formatMoney(seat.balance)}</span>
+              <span style="color:var(--gold-light); font-size:0.72rem;">${formatMoney(seat.balance)}</span>
             </div>
             ${bodyHTML}
           </div>
@@ -3022,7 +3633,6 @@
 
       renderLeftCardsPanel();
 
-      // Lista de jugadores en Lobby
       if (gameState.phase === 'LOBBY' && netMode !== 'NONE') {
         const listEl = document.getElementById('lobbyPlayersList');
         listEl.innerHTML = '';
@@ -3030,7 +3640,7 @@
           const li = document.createElement('li');
           li.innerHTML = `
             <span>${s.isHost ? '👑' : '🎲'} ${FACE_EMOJI[s.avatarFace] || '😄'} ${s.name} ${s.id === mySeatId ? '(Tú)' : ''}</span>
-            <span style="color: var(--gold-light); font-size: 0.82rem;">Asiento ${idx + 1}</span>
+            <span style="color: var(--gold-light); font-size: 0.8rem;">Asiento ${idx + 1}</span>
           `;
           listEl.appendChild(li);
         });
@@ -3055,8 +3665,6 @@
       document.getElementById('shoeDisplay').textContent = gameState.shoeCount;
       document.getElementById('statusMessage').textContent = gameState.statusMessage;
 
-      // Paneles de acciones inferiores
-      document.getElementById('bettingControls').classList.toggle('hidden', gameState.phase !== 'BETTING');
       document.getElementById('bettingActions').classList.toggle('hidden', gameState.phase !== 'BETTING');
       document.getElementById('insuranceActions').classList.toggle('hidden', gameState.phase !== 'INSURANCE');
       document.getElementById('roundOverActions').classList.toggle('hidden', gameState.phase !== 'ROUND_OVER');
@@ -3071,19 +3679,17 @@
       document.getElementById('otherTurnBar').classList.toggle('hidden', !(gameState.phase === 'PLAYER_TURN' && !isMyTurn));
 
       if (gameState.phase === 'BETTING' && me) {
-        document.querySelectorAll('.chip').forEach(btn => {
-          btn.disabled = parseInt(btn.dataset.val, 10) > me.balance;
-        });
         document.getElementById('clearBetBtn').disabled = me.currentBet === 0;
         document.getElementById('rebetBtn').disabled = !(me.currentBet === 0 && me.lastBet > 0 && me.balance >= me.lastBet);
 
         const readyBtn = document.getElementById('readyBetBtn');
-        readyBtn.classList.toggle('hidden', netMode === 'SOLO');
         readyBtn.disabled = me.currentBet === 0;
-        readyBtn.textContent = me.betReady ? '✓ Listo' : 'Listo';
+        readyBtn.textContent = netMode === 'SOLO'
+          ? '✅ Listo (Empezar)'
+          : (me.betReady ? '✓ Listo' : '✅ Listo');
 
         const hostDealBtn = document.getElementById('hostDealBtn');
-        hostDealBtn.classList.toggle('hidden', !isHostOrSolo);
+        hostDealBtn.classList.toggle('hidden', netMode !== 'HOST');
         hostDealBtn.disabled = !gameState.seats.some(s => s.currentBet > 0);
 
         document.getElementById('reloadBtn').classList.toggle('hidden', !(me.balance === 0 && me.currentBet === 0));
@@ -3126,9 +3732,6 @@
     }
 
     // Listeners de botones de apuesta y acción
-    document.querySelectorAll('.chip').forEach(chip => {
-      chip.addEventListener('click', () => sendIntentToHost({ type: 'BET_ADD', amount: parseInt(chip.dataset.val, 10) }));
-    });
     document.getElementById('clearBetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_CLEAR' }));
     document.getElementById('rebetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_REBET' }));
     document.getElementById('readyBetBtn').addEventListener('click', () => sendIntentToHost({ type: 'BET_READY' }));
@@ -3143,13 +3746,11 @@
     document.getElementById('splitBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'SPLIT' }));
     document.getElementById('surrenderBtn').addEventListener('click', () => sendIntentToHost({ type: 'ACTION', action: 'SURRENDER' }));
 
-    // Botones de presets de cámara
-    document.getElementById('camMySeatBtn').addEventListener('click', () => {
+    // Botón para volver frente a tu puesto de la mesa
+    document.getElementById('seatSnapBtn').addEventListener('click', () => {
       const idx = Math.max(0, gameState.seats.findIndex(s => s.id === mySeatId));
-      Scene3D.setCameraPreset('MY_SEAT', idx);
+      Scene3D.snapToSeat(idx);
     });
-    document.getElementById('camOverviewBtn').addEventListener('click', () => Scene3D.setCameraPreset('OVERVIEW'));
-    document.getElementById('camDealerBtn').addEventListener('click', () => Scene3D.setCameraPreset('DEALER'));
 
     // Sonido y Reglas
     document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
